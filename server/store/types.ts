@@ -45,7 +45,13 @@ export interface SettingsStore {
   setSetting(key: string, value: string): Promise<void>;
 }
 
-export interface Store extends CallStore, InsightStore, SummaryStore, SettingsStore {
+/** Runs a task in only one app copy at a time. */
+export interface LockStore {
+  /** Runs fn if the named lock is free; returns null without running it if another copy holds it. */
+  withLock<T>(name: string, fn: () => Promise<T>): Promise<T | null>;
+}
+
+export interface Store extends CallStore, InsightStore, SummaryStore, SettingsStore, LockStore {
   init(): Promise<void>;
   close(): Promise<void>;
 }

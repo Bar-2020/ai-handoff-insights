@@ -50,6 +50,17 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       expect(await store.agentModels()).toEqual({ residential: 'small', business: 'large' });
     });
 
+    it('runs a locked task in one place at a time', async () => {
+      const store = await createStore();
+      let release!: () => void;
+      const first = store.withLock('summary', () => new Promise<string>((resolve) => (release = () => resolve('first'))));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(await store.withLock('summary', async () => 'second')).toBeNull();
+      release();
+      expect(await first).toBe('first');
+      expect(await store.withLock('summary', async () => 'third')).toBe('third');
+    });
+
     it('keeps settings', async () => {
       const store = await createStore();
       expect(await store.getSetting('provider')).toBeNull();

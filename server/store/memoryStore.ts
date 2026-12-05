@@ -9,6 +9,7 @@ export class MemoryStore implements Store {
   private readonly insights = new Map<string, CallInsight>();
   private readonly summaries = new Map<string, StoredSummary>();
   private readonly settings = new Map<string, string>();
+  private readonly locks = new Set<string>();
 
   async init(): Promise<void> {}
 
@@ -76,6 +77,16 @@ export class MemoryStore implements Store {
 
   async saveSummary(key: string, summary: StoredSummary): Promise<void> {
     this.summaries.set(key, structuredClone(summary));
+  }
+
+  async withLock<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
+    if (this.locks.has(name)) return null;
+    this.locks.add(name);
+    try {
+      return await fn();
+    } finally {
+      this.locks.delete(name);
+    }
   }
 
   async getSetting(key: string): Promise<string | null> {

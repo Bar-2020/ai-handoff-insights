@@ -13,6 +13,8 @@ export interface Config {
   ami: AmiConfig | null;
   /** Provider used until someone picks another on the dashboard. */
   defaultProvider: string;
+  /** How often the fixes summary is rewritten. */
+  summaryIntervalMs: number;
   gemini: { apiKey: string; model: string };
   openai: { baseUrl: string; apiKey: string; model: string };
 }
@@ -35,6 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         }
       : null,
     defaultProvider: env.LLM_PROVIDER || 'mock',
+    summaryIntervalMs: int(env.SUMMARY_INTERVAL_MIN, 2) * 60_000,
     gemini: { apiKey: env.GEMINI_API_KEY ?? '', model: env.GEMINI_MODEL || 'gemini-3.5-flash' },
     openai: {
       baseUrl: env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
