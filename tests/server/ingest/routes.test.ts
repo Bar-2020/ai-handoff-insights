@@ -16,7 +16,7 @@ describe('POST /ingest/freeswitch/cdr', () => {
       .set('Content-Type', 'application/x-www-form-urlencoded')
       .send(fixture('freeswitch-cdr.form.txt'));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ callId: CALL_ID, created: true });
+    expect(res.body).toEqual({ callId: CALL_ID, created: true, queued: false });
     expect((await store.getCall(CALL_ID))?.outcome).toBe('handoff_answered');
   });
 
@@ -63,7 +63,7 @@ describe('POST /ingest/transcripts', () => {
   it('stores the transcript under the PBX call id', async () => {
     const { app, store } = createTestApp();
     const res = await request(app).post('/ingest/transcripts').set('Authorization', `Bearer ${TEST_TOKEN}`).send(payload);
-    expect(res.body).toEqual({ callId: 'asterisk:1764936000.42', created: true });
+    expect(res.body).toEqual({ callId: 'asterisk:1764936000.42', created: true, queued: false });
     const transcript = await store.getTranscript('asterisk:1764936000.42');
     expect(transcript?.turns[1]).toMatchObject({ index: 1, speaker: 'caller' });
   });

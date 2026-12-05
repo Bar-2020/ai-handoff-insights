@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { ingestRoutes } from './ingest/routes.js';
 import type { AppDeps } from './types.js';
 
-export function createApp({ config, store }: AppDeps): Express {
+export function createApp({ config, ingest }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -10,7 +10,7 @@ export function createApp({ config, store }: AppDeps): Express {
     res.json({ status: 'ok' });
   });
 
-  app.use('/ingest', ingestRoutes(store, config.ingestToken));
+  app.use('/ingest', ingestRoutes(ingest, config.ingestToken));
 
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
     console.error(error);

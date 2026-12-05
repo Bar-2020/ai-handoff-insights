@@ -1,17 +1,11 @@
 export type JobStatus = 'pending' | 'processing' | 'done' | 'failed';
 
-/** One "analyze this call" task in the job queue. */
-export interface AnalysisJob {
-  id: number;
+/** The analysis job of one call, as the dashboard sees it. */
+export interface JobInfo {
   callId: string;
   status: JobStatus;
   attempts: number;
-  maxAttempts: number;
-  nextAttemptAt: string;
-  lockedBy: string | null;
-  lockedUntil: string | null;
-  lastError: string | null;
-  createdAt: string;
+  error: string | null;
   updatedAt: string;
 }
 

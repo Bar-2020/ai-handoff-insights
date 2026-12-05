@@ -30,6 +30,19 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       expect(between).toHaveLength(1);
     });
 
+    it('lists complete, unanalyzed calls the AI did not finish', async () => {
+      const store = await createStore();
+      await store.upsertCall(makeCall({ nativeId: 'ready' }));
+      await store.upsertTranscript(makeTranscript({ nativeId: 'ready' }));
+      await store.upsertCall(makeCall({ nativeId: 'no-transcript' }));
+      await store.upsertCall(makeCall({ nativeId: 'resolved', outcome: 'resolved' }));
+      await store.upsertTranscript(makeTranscript({ nativeId: 'resolved' }));
+      await store.upsertCall(makeCall({ nativeId: 'done' }));
+      await store.upsertTranscript(makeTranscript({ nativeId: 'done' }));
+      await store.saveInsight(makeInsight({ callId: 'freeswitch:done' }));
+      expect(await store.callsAwaitingAnalysis(10)).toEqual(['freeswitch:ready']);
+    });
+
     it('keeps settings', async () => {
       const store = await createStore();
       expect(await store.getSetting('provider')).toBeNull();

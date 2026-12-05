@@ -1,10 +1,10 @@
 import express, { Router } from 'express';
-import type { Store } from '../store/types.js';
+import type { Ingest } from '../jobs/enqueue.js';
 import { requireIngestToken } from './auth.js';
 import { mapFreeswitchCdr, readFreeswitchBody } from './freeswitchCdr.js';
 import { toTranscript, transcriptPayloadSchema } from './transcriptSchema.js';
 
-export function ingestRoutes(store: Store, ingestToken: string): Router {
+export function ingestRoutes(ingest: Ingest, ingestToken: string): Router {
   const router = Router();
   router.use(requireIngestToken(ingestToken));
 
@@ -22,8 +22,8 @@ export function ingestRoutes(store: Store, ingestToken: string): Router {
       res.json({ ignored: mapped.reason });
       return;
     }
-    const { created } = await store.upsertCall(mapped.value);
-    res.json({ callId: mapped.value.callId, created });
+    const { created, queued } = await ingest.call(mapped.value);
+    res.json({ callId: mapped.value.callId, created, queued });
   });
 
   router.post('/transcripts', express.json({ limit: '1mb' }), async (req, res) => {
@@ -33,8 +33,8 @@ export function ingestRoutes(store: Store, ingestToken: string): Router {
       return;
     }
     const transcript = toTranscript(parsed.data);
-    const { created } = await store.upsertTranscript(transcript);
-    res.json({ callId: transcript.callId, created });
+    const { created, queued } = await ingest.transcript(transcript);
+    res.json({ callId: transcript.callId, created, queued });
   });
 
   return router;

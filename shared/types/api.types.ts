@@ -7,7 +7,7 @@ import type {
   TimeRange,
   Topic,
 } from './insight.types.js';
-import type { AnalysisJob, JobCounts } from './job.types.js';
+import type { JobCounts, JobInfo } from './job.types.js';
 
 export interface Kpis {
   totalCalls: number;
@@ -85,7 +85,7 @@ export interface CallDetail {
   call: CallRecord;
   transcript: Transcript | null;
   insight: CallInsight | null;
-  job: AnalysisJob | null;
+  job: JobInfo | null;
 }
 
 export interface ProviderOption {

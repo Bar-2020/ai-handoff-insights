@@ -54,6 +54,14 @@ export class MemoryStore implements Store {
     });
   }
 
+  async callsAwaitingAnalysis(limit: number): Promise<string[]> {
+    return [...this.calls.values()]
+      .filter((call) => call.outcome !== 'resolved' && this.transcripts.has(call.callId) && !this.insights.has(call.callId))
+      .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+      .slice(0, limit)
+      .map((call) => call.callId);
+  }
+
   async getSetting(key: string): Promise<string | null> {
     return this.settings.get(key) ?? null;
   }
