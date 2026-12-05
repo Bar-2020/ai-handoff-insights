@@ -1,0 +1,20 @@
+{
+  "name": "ai-handoff-insights",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finds out why AI voice agent calls end up with a human, from FreeSWITCH and Asterisk call records and transcripts.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
