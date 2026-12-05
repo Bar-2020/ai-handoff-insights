@@ -1,0 +1,128 @@
+import { Queue, UnrecoverableError, Worker, type Job, type JobType } from 'bullmq';
+import { Redis } from 'ioredis';
+import type { JobCounts, JobInfo, JobStatus } from '../../shared/types/job.types.js';
+import { DEFAULT_RETRY, PermanentJobError, type JobHandler, type JobQueue, type JobWorker, type RetryPolicy, type WorkerOptions } from './types.js';
+
+interface JobData {
+  callId: string;
+}
+
+const STATUS: Partial<Record<string, JobStatus>> = {
+  waiting: 'pending',
+  'waiting-children': 'pending',
+  prioritized: 'pending',
+  delayed: 'pending',
+  active: 'processing',
+  completed: 'done',
+  failed: 'failed',
+};
+
+/** BullMQ does not allow ":" in custom job ids; call ids look like "freeswitch:<uuid>". */
+const jobIdOf = (callId: string) => callId.replaceAll(':', '_');
+
+/**
+ * Job queue on Redis with BullMQ. Workers hold a blocking Redis connection
+ * and get each job as soon as it is added. If a worker dies mid-job, its lock
+ * expires and BullMQ's stalled-job check gives the job to another worker.
+ */
+export class BullMqQueue implements JobQueue {
+  private readonly connection: Redis;
+  private readonly queue: Queue<JobData>;
+  private readonly workers: Worker<JobData>[] = [];
+
+  constructor(
+    private readonly redisUrl: string,
+    private readonly policy: RetryPolicy = DEFAULT_RETRY,
+    private readonly name = 'call-analysis',
+  ) {
+    this.connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+    this.queue = new Queue<JobData>(name, { connection: this.connection });
+  }
+
+  async enqueue(callId: string): Promise<boolean> {
+    const jobId = jobIdOf(callId);
+    if (await this.queue.getJob(jobId)) return false;
+    await this.queue.add('analyze', { callId }, {
+      jobId,
+      attempts: this.policy.attempts,
+      backoff: { type: 'exponential', delay: this.policy.backoffMs },
+      removeOnComplete: { age: 7 * 24 * 3600, count: 50_000 },
+      removeOnFail: false,
+    });
+    return true;
+  }
+
+  startWorker(handler: JobHandler, options: WorkerOptions): JobWorker {
+    const worker = new Worker<JobData>(
+      this.name,
+      async (job) => {
+        try {
+          await handler(job.data.callId);
+        } catch (error) {
+          // Tell BullMQ not to retry errors that retrying cannot fix.
+          if (error instanceof PermanentJobError) throw new UnrecoverableError(error.message);
+          throw error;
+        }
+      },
+      // Each worker gets its own connection: it blocks while waiting for jobs.
+      { connection: new Redis(this.redisUrl, { maxRetriesPerRequest: null }), concurrency: options.concurrency },
+    );
+    worker.on('failed', (job, error) => {
+      if (!job) return;
+      const willRetry = error.name !== 'UnrecoverableError' && job.attemptsMade < (job.opts.attempts ?? 1);
+      options.onFailed?.(job.data.callId, error, willRetry);
+    });
+    worker.on('error', (error) => options.onFailed?.('(worker)', error, true));
+    this.workers.push(worker);
+    return { close: () => worker.close() };
+  }
+
+  async get(callId: string): Promise<JobInfo | null> {
+    const job = await this.queue.getJob(jobIdOf(callId));
+    return job ? toInfo(job, await job.getState()) : null;
+  }
+
+  async counts(): Promise<JobCounts> {
+    const types: JobType[] = ['waiting', 'prioritized', 'delayed', 'active', 'completed', 'failed'];
+    const raw = await this.queue.getJobCounts(...types);
+    const counts: JobCounts = { pending: 0, processing: 0, done: 0, failed: 0 };
+    for (const [type, count] of Object.entries(raw)) {
+      const status = STATUS[type];
+      if (status) counts[status] += count;
+    }
+    return counts;
+  }
+
+  async failed(limit = 50): Promise<JobInfo[]> {
+    const jobs = await this.queue.getFailed(0, limit - 1);
+    return jobs.map((job) => toInfo(job, 'failed'));
+  }
+
+  async retry(callId: string): Promise<boolean> {
+    const job = await this.queue.getJob(jobIdOf(callId));
+    if (!job || (await job.getState()) !== 'failed') return false;
+    await job.retry('failed', { resetAttemptsMade: true, resetAttemptsStarted: true });
+    return true;
+  }
+
+  async close(): Promise<void> {
+    await Promise.all(this.workers.map((worker) => worker.close()));
+    await this.queue.close();
+    this.connection.disconnect();
+  }
+
+  /** Test helper: removes every job of this queue. */
+  async obliterate(): Promise<void> {
+    await this.queue.obliterate({ force: true });
+  }
+}
+
+function toInfo(job: Job<JobData>, state: string): JobInfo {
+  return {
+    callId: job.data.callId,
+    status: STATUS[state] ?? 'pending',
+    attempts: job.attemptsMade,
+    error: job.failedReason || null,
+    updatedAt: new Date(job.finishedOn ?? job.processedOn ?? job.timestamp).toISOString(),
+  };
+}
