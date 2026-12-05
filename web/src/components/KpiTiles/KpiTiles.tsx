@@ -4,8 +4,9 @@ import type { KpiTilesProps, TileSpec } from './KpiTiles.types';
 
 const PERIOD: Record<KpiTilesProps['range'], string> = { '24h': 'previous 24 hours', '7d': 'previous 7 days', '30d': 'previous 30 days' };
 
-function direction(current: number, previous: number): TileSpec['direction'] {
-  if (Math.abs(current - previous) < 1e-9) return 'flat';
+/** Changes smaller than `tolerance` read as flat, so "-0.0 pts" never shows an arrow. */
+function direction(current: number, previous: number, tolerance: number): TileSpec['direction'] {
+  if (Math.abs(current - previous) < tolerance) return 'flat';
   return current > previous ? 'up' : 'down';
 }
 
@@ -16,7 +17,7 @@ export function buildTiles({ kpis, previous, failedCalls, analyzedCalls }: KpiTi
       label: 'Containment rate',
       value: formatPercent(kpis.containmentRate, 1),
       delta: hasPrevious ? formatPoints(kpis.containmentRate - previous.containmentRate) : null,
-      direction: direction(kpis.containmentRate, previous.containmentRate),
+      direction: direction(kpis.containmentRate, previous.containmentRate, 0.0005),
       upIsGood: true,
       note: `AI finished the call alone, of ${formatCount(kpis.totalCalls)} calls`,
     },
@@ -24,7 +25,7 @@ export function buildTiles({ kpis, previous, failedCalls, analyzedCalls }: KpiTi
       label: 'Handoffs per 100 calls',
       value: kpis.handoffsPer100.toFixed(1),
       delta: hasPrevious ? formatChange(kpis.handoffsPer100, previous.handoffsPer100) : null,
-      direction: direction(kpis.handoffsPer100, previous.handoffsPer100),
+      direction: direction(kpis.handoffsPer100, previous.handoffsPer100, Math.abs(previous.handoffsPer100) * 0.005),
       upIsGood: false,
       note: 'Transferred to the human queue',
     },
@@ -32,7 +33,7 @@ export function buildTiles({ kpis, previous, failedCalls, analyzedCalls }: KpiTi
       label: 'Human time after handoff',
       value: formatMinutes(kpis.humanMinutes),
       delta: hasPrevious ? formatChange(kpis.humanMinutes, previous.humanMinutes) : null,
-      direction: direction(kpis.humanMinutes, previous.humanMinutes),
+      direction: direction(kpis.humanMinutes, previous.humanMinutes, Math.abs(previous.humanMinutes) * 0.005),
       upIsGood: false,
       note: 'Queue wait plus agent talk time',
     },
@@ -40,7 +41,7 @@ export function buildTiles({ kpis, previous, failedCalls, analyzedCalls }: KpiTi
       label: 'Avoidable handoffs',
       value: formatPercent(kpis.forcedShare),
       delta: hasPrevious ? formatPoints(kpis.forcedShare - previous.forcedShare) : null,
-      direction: direction(kpis.forcedShare, previous.forcedShare),
+      direction: direction(kpis.forcedShare, previous.forcedShare, 0.0005),
       upIsGood: false,
       note: `${formatCount(analyzedCalls)} of ${formatCount(failedCalls)} failed calls analyzed`,
     },
@@ -62,9 +63,11 @@ export function KpiTiles(props: KpiTilesProps) {
           <p className={`${styles.delta} ${tone(tile)}`}>
             {tile.delta === null ? (
               'No earlier data'
+            ) : tile.direction === 'flat' ? (
+              `No change vs ${PERIOD[props.range]}`
             ) : (
               <>
-                <span aria-hidden="true">{tile.direction === 'up' ? '▲' : tile.direction === 'down' ? '▼' : '■'}</span>{' '}
+                <span aria-hidden="true">{tile.direction === 'up' ? '▲' : '▼'}</span>{' '}
                 {tile.delta} vs {PERIOD[props.range]}
               </>
             )}

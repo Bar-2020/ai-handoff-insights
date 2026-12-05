@@ -12,7 +12,7 @@ export function formatPercent(ratio: number, digits = 0): string {
 
 /** Difference of two ratios in percentage points, signed: "+4.1 pts". */
 export function formatPoints(delta: number): string {
-  const points = delta * 100;
+  const points = Math.round(delta * 1000) / 10;
   const sign = points > 0 ? '+' : points < 0 ? '-' : '';
   return `${sign}${Math.abs(points).toFixed(1)} pts`;
 }

@@ -19,3 +19,9 @@ describe('format', () => {
     expect(formatCountdown(0, 1000)).toBe('now');
   });
 });
+
+describe('formatPoints', () => {
+  it('never prints a signed zero', () => {
+    expect(formatPoints(-0.0002)).toBe('0.0 pts');
+  });
+});

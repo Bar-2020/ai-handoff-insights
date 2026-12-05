@@ -14,6 +14,7 @@ describe('KpiTiles', () => {
     expect(tiles[0]).toMatchObject({ value: '25.0%', delta: '+5.0 pts', direction: 'up', upIsGood: true });
     expect(tiles[1]).toMatchObject({ delta: '+20%', direction: 'up', upIsGood: false });
     expect(tiles[2]).toMatchObject({ direction: 'flat' });
+    expect(buildTiles({ kpis, previous: { ...previous, forcedShare: 0.8002 }, range: '7d', failedCalls: 1, analyzedCalls: 1 })[3]?.direction).toBe('flat');
     expect(tiles[3]?.note).toBe('740 of 750 failed calls analyzed');
   });
 
