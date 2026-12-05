@@ -20,6 +20,7 @@ export function toChartPoints(trend: TrendPoint[], range: TimeRange): ChartPoint
       ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
       : new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
   return trend.map((point) => ({
+    bucket: point.bucket,
     label: label(point.bucket),
     calls: point.calls,
     containment: point.calls > 0 ? Math.round(point.containmentRate * 1000) / 10 : null,
@@ -89,7 +90,7 @@ export function ContainmentTrend({ trend, range, stale, className }: Containment
           </thead>
           <tbody>
             {points.map((p) => (
-              <tr key={p.label}>
+              <tr key={p.bucket}>
                 <td>{p.label}</td>
                 <td className="num">{p.calls}</td>
                 <td className="num">{p.containment === null ? '' : `${p.containment}%`}</td>
