@@ -10,7 +10,9 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "start": "node dist/server/index.js"
+    "start": "node dist/server/index.js",
+    "eval": "tsx server/cli/eval.ts",
+    "smoke": "tsx server/cli/smoke.ts"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
