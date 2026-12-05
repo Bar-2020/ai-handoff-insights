@@ -1,0 +1,37 @@
+import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
+
+export function makeCall(overrides: Partial<CallRecord> = {}): CallRecord {
+  const nativeId = overrides.nativeId ?? 'a1b2c3';
+  const pbx = overrides.pbx ?? 'freeswitch';
+  return {
+    callId: `${pbx}:${nativeId}`,
+    pbx,
+    nativeId,
+    startedAt: '2026-12-01T10:00:00.000Z',
+    endedAt: '2026-12-01T10:03:00.000Z',
+    outcome: 'handoff_answered',
+    aiSec: 40,
+    queueWaitSec: 20,
+    humanTalkSec: 120,
+    raw: {},
+    ...overrides,
+  };
+}
+
+export function makeTranscript(overrides: Partial<Transcript> = {}): Transcript {
+  const nativeId = overrides.nativeId ?? 'a1b2c3';
+  const pbx = overrides.pbx ?? 'freeswitch';
+  return {
+    callId: `${pbx}:${nativeId}`,
+    pbx,
+    nativeId,
+    language: 'en',
+    botVersion: 'v1',
+    turns: [
+      { index: 0, speaker: 'bot', text: 'Hi, how can I help?', atSec: 0 },
+      { index: 1, speaker: 'caller', text: 'How much is the 1 Gbps fiber plan?', atSec: 4 },
+      { index: 2, speaker: 'bot', text: "I'm sorry, I don't have the current prices for that plan.", atSec: 9 },
+    ],
+    ...overrides,
+  };
+}

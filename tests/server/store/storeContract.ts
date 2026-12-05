@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import type { Store } from '../../../server/store/types.js';
+import { makeCall, makeTranscript } from '../../helpers/factories.js';
+
+/** Behavior every Store must have. Run against the memory store and, when available, Postgres. */
+export function describeStoreContract(name: string, createStore: () => Promise<Store>): void {
+  describe(`${name}: calls and transcripts`, () => {
+    it('upserts a call idempotently', async () => {
+      const store = await createStore();
+      expect(await store.upsertCall(makeCall())).toEqual({ created: true });
+      expect(await store.upsertCall(makeCall({ humanTalkSec: 99 }))).toEqual({ created: false });
+      expect((await store.getCall('freeswitch:a1b2c3'))?.humanTalkSec).toBe(99);
+    });
+
+    it('stores transcripts by call id', async () => {
+      const store = await createStore();
+      await store.upsertTranscript(makeTranscript());
+      const transcript = await store.getTranscript('freeswitch:a1b2c3');
+      expect(transcript?.turns).toHaveLength(3);
+      expect(await store.getTranscript('freeswitch:missing')).toBeNull();
+    });
+
+    it('lists calls in a time window', async () => {
+      const store = await createStore();
+      await store.upsertCall(makeCall({ nativeId: 'early', startedAt: '2026-12-01T08:00:00.000Z' }));
+      await store.upsertCall(makeCall({ nativeId: 'inside', startedAt: '2026-12-01T10:00:00.000Z' }));
+      await store.upsertCall(makeCall({ nativeId: 'late', startedAt: '2026-12-01T12:00:00.000Z' }));
+      const calls = await store.callsBetween(
+        new Date('2026-12-01T09:00:00.000Z'),
+        new Date('2026-12-01T12:00:00.000Z'),
+      );
+      expect(calls.map((c) => c.nativeId)).toEqual(['inside']);
+    });
+  });
+}
