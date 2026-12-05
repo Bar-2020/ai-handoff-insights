@@ -13,6 +13,7 @@ export interface Config {
   ami: AmiConfig | null;
   /** Provider used until someone picks another on the dashboard. */
   defaultProvider: string;
+  gemini: { apiKey: string; model: string };
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -33,5 +34,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         }
       : null,
     defaultProvider: env.LLM_PROVIDER || 'mock',
+    gemini: { apiKey: env.GEMINI_API_KEY ?? '', model: env.GEMINI_MODEL || 'gemini-3.5-flash' },
   };
 }

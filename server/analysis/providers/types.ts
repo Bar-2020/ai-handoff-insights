@@ -15,3 +15,16 @@ export interface InsightProvider {
   analyzeCall(input: AnalyzeInput, signal?: AbortSignal): Promise<unknown>;
   summarize(input: SummaryInput, signal?: AbortSignal): Promise<unknown>;
 }
+
+/** One structured-output request, the same shape for every LLM. */
+export interface JsonRequest {
+  model: string;
+  system: string;
+  user: string;
+  schemaName: string;
+  schema: Record<string, unknown>;
+  signal?: AbortSignal;
+}
+
+/** Sends a request and returns the model's raw JSON text. Swapped for a stub in tests. */
+export type JsonTransport = (request: JsonRequest) => Promise<string>;

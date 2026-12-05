@@ -1,14 +1,15 @@
 import type { ProviderOption } from '../../../shared/types/api.types.js';
 import type { Config } from '../../config.js';
 import type { SettingsStore } from '../../store/types.js';
+import { GeminiProvider } from './gemini.js';
 import { MockProvider } from './mock.js';
 import type { InsightProvider } from './types.js';
 
 const SETTING_KEY = 'provider';
 
 /** Adding a provider = one file implementing InsightProvider + one line here. */
-export function buildProviders(_config: Config): InsightProvider[] {
-  return [new MockProvider()];
+export function buildProviders(config: Config): InsightProvider[] {
+  return [new MockProvider(), new GeminiProvider(config.gemini)];
 }
 
 /**
