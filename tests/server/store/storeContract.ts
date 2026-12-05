@@ -60,6 +60,15 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       expect(await store.agentModels()).toEqual({ residential: 'small', business: 'large' });
     });
 
+    it('reports the model from the latest transcript, even when an old one is resent', async () => {
+      const store = await createStore();
+      await store.upsertTranscript(makeTranscript({ nativeId: 'old', agentId: 'residential', agentModel: 'small-v1' }));
+      await store.upsertTranscript(makeTranscript({ nativeId: 'new', agentId: 'residential', agentModel: 'small-v2' }));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await store.upsertTranscript(makeTranscript({ nativeId: 'old', agentId: 'residential', agentModel: 'small-v1' }));
+      expect(await store.agentModels()).toEqual({ residential: 'small-v1' });
+    });
+
     it('runs a locked task in one place at a time', async () => {
       const store = await createStore();
       let release!: () => void;

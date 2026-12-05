@@ -23,6 +23,8 @@ export class MemoryStore implements Store {
 
   async upsertTranscript(transcript: Transcript): Promise<UpsertResult> {
     const created = !this.transcripts.has(transcript.callId);
+    // Re-insert so iteration order is "last received", which agentModels relies on (like received_at in Postgres).
+    this.transcripts.delete(transcript.callId);
     this.transcripts.set(transcript.callId, structuredClone(transcript));
     return { created };
   }
