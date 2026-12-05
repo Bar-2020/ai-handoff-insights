@@ -48,4 +48,18 @@ describe('reconcile', () => {
     expect(await reconcile(store, queue)).toBe(1);
     expect(await reconcile(store, queue)).toBe(0);
   });
+
+  it('finds a lost call behind a full page of calls whose job failed', async () => {
+    const { store, queue } = setup();
+    for (const id of ['a1', 'a2', 'a3']) {
+      await store.upsertCall(makeCall({ nativeId: id }));
+      await store.upsertTranscript(makeTranscript({ nativeId: id }));
+      await queue.enqueue(`freeswitch:${id}`);
+    }
+    await store.upsertCall(makeCall({ nativeId: 'z9' }));
+    await store.upsertTranscript(makeTranscript({ nativeId: 'z9' }));
+    // Page size 2: the lost call is only on the second page.
+    expect(await reconcile(store, queue, 2)).toBe(1);
+    expect((await queue.get('freeswitch:z9'))?.callId).toBe('freeswitch:z9');
+  });
 });

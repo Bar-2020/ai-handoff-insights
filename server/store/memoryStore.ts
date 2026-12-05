@@ -62,12 +62,13 @@ export class MemoryStore implements Store {
     return models;
   }
 
-  async callsAwaitingAnalysis(limit: number): Promise<string[]> {
+  async callsAwaitingAnalysis(limit: number, afterCallId = ''): Promise<string[]> {
     return [...this.calls.values()]
+      .filter((call) => call.callId > afterCallId)
       .filter((call) => call.outcome !== 'resolved' && this.transcripts.has(call.callId) && !this.insights.has(call.callId))
-      .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
-      .slice(0, limit)
-      .map((call) => call.callId);
+      .map((call) => call.callId)
+      .sort()
+      .slice(0, limit);
   }
 
   async getSummary(key: string): Promise<StoredSummary | null> {

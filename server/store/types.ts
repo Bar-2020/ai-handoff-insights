@@ -17,8 +17,11 @@ export interface CallStore {
   callsBetween(from: Date, to: Date): Promise<CallRecord[]>;
   /** Model name per AI agent id, as reported in transcripts. */
   agentModels(): Promise<Record<string, string>>;
-  /** Ids of calls with a transcript, not finished by the AI, and no insight yet. Oldest first. */
-  callsAwaitingAnalysis(limit: number): Promise<string[]>;
+  /**
+   * Ids of calls with a transcript, not finished by the AI, and no insight yet,
+   * in call id order. Pass the last id of a page as `afterCallId` to get the next one.
+   */
+  callsAwaitingAnalysis(limit: number, afterCallId?: string): Promise<string[]>;
 }
 
 export interface InsightStore {

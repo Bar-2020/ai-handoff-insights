@@ -132,14 +132,15 @@ export class PostgresStore implements Store {
     return Object.fromEntries(rows.map((row) => [row.agent_id, row.agent_model]));
   }
 
-  async callsAwaitingAnalysis(limit: number): Promise<string[]> {
+  async callsAwaitingAnalysis(limit: number, afterCallId = ''): Promise<string[]> {
+    // Keyset paging on the primary key, so each page is an index range scan.
     const { rows } = await this.pool.query(
       `SELECT c.call_id FROM calls c
        JOIN transcripts t ON t.call_id = c.call_id
        LEFT JOIN insights i ON i.call_id = c.call_id
-       WHERE c.outcome <> 'resolved' AND i.call_id IS NULL
-       ORDER BY c.started_at LIMIT $1`,
-      [limit],
+       WHERE c.outcome <> 'resolved' AND i.call_id IS NULL AND c.call_id > $2
+       ORDER BY c.call_id LIMIT $1`,
+      [limit, afterCallId],
     );
     return rows.map((row) => String(row.call_id));
   }
