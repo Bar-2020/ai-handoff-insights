@@ -1,0 +1,101 @@
+import type { CallOutcome, CallRecord, Language, Pbx, Transcript } from './call.types.js';
+import type {
+  CallInsight,
+  FailureCategory,
+  HandoffType,
+  Summary,
+  TimeRange,
+  Topic,
+} from './insight.types.js';
+import type { AnalysisJob, JobCounts } from './job.types.js';
+
+export interface Kpis {
+  totalCalls: number;
+  /** 0..1, share of calls the AI finished alone. */
+  containmentRate: number;
+  handoffsPer100: number;
+  humanMinutes: number;
+  /** 0..1, share of analyzed calls whose handoff was avoidable. */
+  forcedShare: number;
+}
+
+export interface ReasonQuote {
+  callId: string;
+  quote: string;
+  language: Language;
+}
+
+export interface ReasonRow {
+  category: FailureCategory;
+  handoffType: HandoffType;
+  count: number;
+  /** 0..1 of analyzed calls in the range. */
+  share: number;
+  previousCount: number;
+  previousShare: number;
+  humanMinutes: number;
+  topics: Array<{ topic: Topic; count: number }>;
+  quotes: ReasonQuote[];
+}
+
+export interface TrendPoint {
+  /** Start of the bucket (hour for 24h, day otherwise), ISO string. */
+  bucket: string;
+  calls: number;
+  containmentRate: number;
+}
+
+export interface InsightsResponse {
+  range: TimeRange;
+  computedAt: string;
+  nextSummaryAt: string | null;
+  kpis: Kpis;
+  previousKpis: Kpis;
+  analyzedCalls: number;
+  unanalyzedCalls: number;
+  reasons: ReasonRow[];
+  trend: TrendPoint[];
+  summary: Summary | null;
+}
+
+export interface LiveMinute {
+  minute: string;
+  counts: Record<CallOutcome, number>;
+}
+
+export interface StatsResponse {
+  windowMinutes: number;
+  perMinute: LiveMinute[];
+  byPbx: Record<Pbx, number>;
+  jobs: JobCounts;
+}
+
+export interface CallListItem {
+  callId: string;
+  pbx: Pbx;
+  startedAt: string;
+  outcome: CallOutcome;
+  language: Language | null;
+  category: FailureCategory | null;
+  topic: Topic | null;
+  evidenceQuote: string | null;
+}
+
+export interface CallDetail {
+  call: CallRecord;
+  transcript: Transcript | null;
+  insight: CallInsight | null;
+  job: AnalysisJob | null;
+}
+
+export interface ProviderOption {
+  id: string;
+  label: string;
+  model: string;
+  configured: boolean;
+}
+
+export interface ProviderSettings {
+  active: string;
+  options: ProviderOption[];
+}
