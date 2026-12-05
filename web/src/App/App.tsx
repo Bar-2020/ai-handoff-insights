@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { FailureCategory, Filters } from '../api/types';
+import { AgentsPanel } from '../components/AgentsPanel/AgentsPanel';
 import { CallDrawer } from '../components/CallDrawer/CallDrawer';
 import type { CallDrawerView } from '../components/CallDrawer/CallDrawer.types';
 import { ContainmentTrend } from '../components/ContainmentTrend/ContainmentTrend';
@@ -111,6 +112,13 @@ export function App() {
                 <ContainmentTrend trend={data.trend} range={data.range} stale={stale} />
               </div>
               <TopFixes summary={data.summary} now={now} onOpenCall={openCall} stale={stale} className={styles.wide} />
+              <AgentsPanel
+                agents={data.agents}
+                selected={filters.agent}
+                onSelect={(agent) => setFilters({ ...filters, agent })}
+                stale={stale}
+                className={styles.narrow}
+              />
             </div>
           </>
         )}
