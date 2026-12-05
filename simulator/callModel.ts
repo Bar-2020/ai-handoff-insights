@@ -122,13 +122,15 @@ export function backfillStartTimes(rng: Rng, nowSec: number, days: number, perDa
   const totalWeight = hourWeights.reduce((a, b) => a + b, 0);
   const times: number[] = [];
   const startOfToday = Math.floor(nowSec / 86_400) * 86_400;
+  // Whole calendar days are generated, then cut to exactly `days` back from now, so a "last N days" view holds them all.
+  const oldest = nowSec - days * 86_400;
   for (let day = days; day >= 0; day--) {
     const dayStart = startOfToday - day * 86_400;
     hourWeights.forEach((weight, hour) => {
       const count = Math.round((perDay * weight) / totalWeight);
       for (let i = 0; i < count; i++) {
         const at = dayStart + hour * 3600 + between(rng, 0, 3599);
-        if (at < nowSec - 900) times.push(at);
+        if (at >= oldest && at < nowSec - 900) times.push(at);
       }
     });
   }

@@ -39,9 +39,16 @@ describe('backfillStartTimes', () => {
   it('spreads calls over the requested days, oldest first', () => {
     const times = backfillStartTimes(createRng(6), NOW, 7, 100);
     expect(times.length).toBeGreaterThan(600);
-    expect(times[0]).toBeGreaterThanOrEqual(NOW - 8 * 86_400);
+    expect(times[0]).toBeGreaterThanOrEqual(NOW - 7 * 86_400);
     expect(times.at(-1)).toBeLessThan(NOW);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
+  });
+
+  it('stays inside the last N days at any time of day', () => {
+    // Late in the day, whole calendar days would reach almost one extra day back.
+    const lateEvening = NOW + 9.5 * 3600;
+    const times = backfillStartTimes(createRng(6), lateEvening, 7, 100);
+    expect(times[0]).toBeGreaterThanOrEqual(lateEvening - 7 * 86_400);
   });
 });
 
