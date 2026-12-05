@@ -3,13 +3,14 @@ import type { Config } from '../../config.js';
 import type { SettingsStore } from '../../store/types.js';
 import { GeminiProvider } from './gemini.js';
 import { MockProvider } from './mock.js';
+import { OpenAiCompatibleProvider } from './openaiCompatible.js';
 import type { InsightProvider } from './types.js';
 
 const SETTING_KEY = 'provider';
 
 /** Adding a provider = one file implementing InsightProvider + one line here. */
 export function buildProviders(config: Config): InsightProvider[] {
-  return [new MockProvider(), new GeminiProvider(config.gemini)];
+  return [new MockProvider(), new GeminiProvider(config.gemini), new OpenAiCompatibleProvider(config.openai)];
 }
 
 /**
