@@ -14,5 +14,6 @@ export default defineConfig({
     // shared/ lives outside web/.
     fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
   },
-  build: { outDir: 'dist', emptyOutDir: true },
+  // One bundle is fine for an internal dashboard; most of its size is the chart library.
+  build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 900 },
 });

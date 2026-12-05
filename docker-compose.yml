@@ -1,0 +1,106 @@
+name: ai-handoff-insights
+
+# Same image for every Node service.
+x-node: &node
+  build: .
+  image: ai-handoff-insights:local
+  restart: unless-stopped
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgres://insights:insights@db:5432/insights
+  REDIS_URL: redis://redis:6379
+  LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+  OPENAI_MODEL: ${OPENAI_MODEL:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: insights
+      POSTGRES_PASSWORD: insights
+      POSTGRES_DB: insights
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U insights"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    # Append-only file, so queued jobs survive a restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # API, ingest, summary scheduler and dashboard.
+  app:
+    <<: *node
+    environment:
+      <<: *backend-env
+      INGEST_TOKEN: ${INGEST_TOKEN:-dev-ingest-token}
+      SUMMARY_INTERVAL_MIN: ${SUMMARY_INTERVAL_MIN:-2}
+      AMI_HOST: asterisk-sim
+      AMI_PORT: 5038
+      AMI_USERNAME: insights
+      AMI_SECRET: dev-ami-secret
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Analysis workers. Scale with: docker compose up -d --scale worker=3
+  worker:
+    <<: *node
+    command: ["node", "dist/worker/index.js"]
+    environment:
+      <<: *backend-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Simulated FreeSWITCH: posts mod_json_cdr records over HTTP.
+  freeswitch-sim:
+    <<: *node
+    command: ["node", "dist/simulator/index.js", "--pbx=freeswitch"]
+    environment:
+      INGEST_URL: http://app:3000
+      INGEST_TOKEN: ${INGEST_TOKEN:-dev-ingest-token}
+      CALLS_PER_MIN: ${CALLS_PER_MIN:-3}
+      BACKFILL_DAYS: ${BACKFILL_DAYS:-14}
+      BACKFILL_PER_DAY: ${BACKFILL_PER_DAY:-120}
+    depends_on:
+      - app
+
+  # Simulated Asterisk: serves CDR and queue events on AMI (TCP 5038); the app logs in.
+  asterisk-sim:
+    <<: *node
+    command: ["node", "dist/simulator/index.js", "--pbx=asterisk"]
+    environment:
+      INGEST_URL: http://app:3000
+      INGEST_TOKEN: ${INGEST_TOKEN:-dev-ingest-token}
+      CALLS_PER_MIN: ${CALLS_PER_MIN:-3}
+      BACKFILL_DAYS: ${BACKFILL_DAYS:-14}
+      BACKFILL_PER_DAY: ${BACKFILL_PER_DAY:-120}
+      AMI_USERNAME: insights
+      AMI_SECRET: dev-ami-secret
+
+volumes:
+  db-data:
+  redis-data:
