@@ -65,6 +65,12 @@ describe('aggregate', () => {
     expect(reasons[2]?.handoffType).toBe('planned');
   });
 
+  it('shows each quote text once', () => {
+    const { reasons } = run();
+    // Both missing_knowledge insights quote the same line.
+    expect(reasons[0]?.quotes).toHaveLength(1);
+  });
+
   it('filters every number by agent but compares all agents', () => {
     const business = run('business');
     expect(business.kpis.totalCalls).toBe(2);

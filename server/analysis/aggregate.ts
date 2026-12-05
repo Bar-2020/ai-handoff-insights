@@ -65,8 +65,11 @@ export function computeReasons(current: PeriodData, previous: PeriodData): Reaso
       .map(([topic, count]) => ({ topic, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 3);
+    // Newest first, one per distinct text: many calls quote the same scripted bot line.
+    const seen = new Set<string>();
     const quotes = [...group]
       .sort((a, b) => b.analyzedAt.localeCompare(a.analyzedAt))
+      .filter((i) => !seen.has(i.evidenceQuote) && seen.add(i.evidenceQuote))
       .slice(0, 3)
       .map((i) => ({ callId: i.callId, quote: i.evidenceQuote, language: i.language }));
     rows.push({
