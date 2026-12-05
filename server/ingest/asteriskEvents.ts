@@ -2,22 +2,7 @@ import { amiField } from '../../shared/ami/protocol.js';
 import type { AmiMessage } from '../../shared/ami/types.js';
 import type { CallOutcome, CallRecord } from '../../shared/types/call.types.js';
 import { maskDialled } from '../privacy/redact.js';
-
-/** Queue facts collected from AMI events before (or after) the Cdr arrives. */
-interface QueueState {
-  joined: boolean;
-  answered: boolean;
-  abandoned: boolean;
-  holdSec: number;
-  talkSec: number;
-  raw: Record<string, string>;
-}
-
-interface TrackedCall {
-  queue: QueueState;
-  cdr: AmiMessage | null;
-  touchedAt: number;
-}
+import type { QueueState, TrackedCall } from './types.js';
 
 const QUEUE_EVENTS = new Set(['QueueCallerJoin', 'AgentConnect', 'AgentComplete', 'QueueCallerAbandon']);
 

@@ -2,13 +2,11 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
 import type { CallInsight } from '../../shared/types/insight.types.js';
-import type { Store, StoredSummary, UpsertResult } from './types.js';
-
-type Row = Record<string, unknown>;
+import type { PgRow, Store, StoredSummary, UpsertResult } from './types.js';
 
 const iso = (value: unknown) => (value instanceof Date ? value.toISOString() : String(value));
 
-function toCall(row: Row): CallRecord {
+function toCall(row: PgRow): CallRecord {
   return {
     callId: String(row.call_id),
     pbx: row.pbx as CallRecord['pbx'],
@@ -24,7 +22,7 @@ function toCall(row: Row): CallRecord {
   };
 }
 
-function toTranscript(row: Row): Transcript {
+function toTranscript(row: PgRow): Transcript {
   return {
     callId: String(row.call_id),
     pbx: row.pbx as Transcript['pbx'],
@@ -37,7 +35,7 @@ function toTranscript(row: Row): Transcript {
   };
 }
 
-function toInsight(row: Row): CallInsight {
+function toInsight(row: PgRow): CallInsight {
   return {
     callId: String(row.call_id),
     language: row.language as CallInsight['language'],

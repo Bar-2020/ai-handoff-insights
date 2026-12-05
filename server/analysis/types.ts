@@ -1,5 +1,8 @@
-import type { CallOutcome, Language, TranscriptTurn } from '../../shared/types/call.types.js';
-import type { FailureCategory, TimeRange, Topic } from '../../shared/types/insight.types.js';
+import type { CallOutcome, CallRecord, Language, Transcript, TranscriptTurn } from '../../shared/types/call.types.js';
+import type { CallInsight, FailureCategory, TimeRange, Topic } from '../../shared/types/insight.types.js';
+import type { Store, StoredSummary } from '../store/types.js';
+import type { ProviderRegistry } from './providers/registry.js';
+import type { InsightProvider } from './providers/types.js';
 
 /** What a provider sees for one call. The transcript is already redacted. */
 export interface AnalyzeInput {
@@ -41,4 +44,59 @@ export interface SummaryDraft {
 export interface Prompt {
   system: string;
   user: string;
+}
+
+export interface InsightMeta {
+  callId: string;
+  language: Transcript['language'];
+  provider: string;
+  model: string;
+  analyzedAt: string;
+}
+
+export interface Window {
+  from: Date;
+  to: Date;
+  previousFrom: Date;
+}
+
+export interface PeriodData {
+  calls: CallRecord[];
+  insights: CallInsight[];
+}
+
+export interface AggregateInput {
+  range: TimeRange;
+  agent: string | null;
+  now: Date;
+  current: PeriodData;
+  previous: PeriodData;
+  agentModels: Record<string, string>;
+}
+
+export interface AnalyzeDeps {
+  store: Store;
+  registry: ProviderRegistry;
+  timeoutMs?: number;
+}
+
+export type AnalyzeResult = { status: 'saved'; insight: CallInsight } | { status: 'skipped'; reason: string };
+
+export interface SchedulerDeps {
+  store: Store;
+  registry: ProviderRegistry;
+  intervalMs: number;
+  log?: (message: string) => void;
+  now?: () => Date;
+}
+
+export interface SummaryRequest {
+  range: TimeRange;
+  agent: string | null;
+  data: PeriodData;
+  provider: InsightProvider;
+  previous: StoredSummary | null;
+  now: Date;
+  timeoutMs?: number;
+  log?: (message: string) => void;
 }

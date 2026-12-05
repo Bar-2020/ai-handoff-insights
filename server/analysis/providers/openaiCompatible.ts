@@ -1,18 +1,7 @@
 import { buildAnalyzePrompt, buildSummaryPrompt } from '../prompt.js';
 import { insightDraftSchema, providerSchema, summaryDraftSchema } from '../schema.js';
 import type { AnalyzeInput, Prompt, SummaryInput } from '../types.js';
-import type { InsightProvider, JsonRequest, JsonTransport } from './types.js';
-
-export interface OpenAiConfig {
-  /** https://api.openai.com/v1, an Azure or vLLM endpoint, or Ollama at http://localhost:11434/v1 */
-  baseUrl: string;
-  apiKey: string;
-  model: string;
-}
-
-interface ChatCompletion {
-  choices?: Array<{ message?: { content?: string | null; refusal?: string | null } }>;
-}
+import type { ChatCompletion, InsightProvider, JsonRequest, JsonTransport, OpenAiConfig } from './types.js';
 
 /** POST /chat/completions with a strict JSON schema response format. */
 function chatCompletionsTransport(config: OpenAiConfig, fetchFn: typeof fetch): JsonTransport {

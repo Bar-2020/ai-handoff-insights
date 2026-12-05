@@ -1,3 +1,7 @@
+import type { z } from 'zod';
+import type { AmiMessage } from '../../shared/ami/types.js';
+import type { transcriptPayloadSchema } from './transcriptSchema.js';
+
 /** Fields of a mod_json_cdr record that we read. FreeSWITCH sends every value as a string. */
 export interface FreeswitchCdr {
   'core-uuid'?: string;
@@ -40,3 +44,23 @@ export interface AmiClientOptions {
 }
 
 export type AmiClientStatus = 'connecting' | 'connected' | 'disconnected';
+
+/** Queue facts collected from AMI events before (or after) the Cdr arrives. */
+export interface QueueState {
+  joined: boolean;
+  answered: boolean;
+  abandoned: boolean;
+  holdSec: number;
+  talkSec: number;
+  raw: Record<string, string>;
+}
+
+export interface TrackedCall {
+  queue: QueueState;
+  cdr: AmiMessage | null;
+  touchedAt: number;
+}
+
+export type AmiEventHandler = (event: AmiMessage) => void;
+
+export type TranscriptPayload = z.infer<typeof transcriptPayloadSchema>;

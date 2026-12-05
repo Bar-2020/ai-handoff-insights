@@ -1,13 +1,5 @@
 import type { InsightsResponse, JobsResponse, StatsResponse } from '../../shared/types/api.types.js';
-import type { SmokeCheck } from './types.js';
-
-export interface SmokeOptions {
-  baseUrl: string;
-  /** How long to wait for every check to pass. */
-  timeoutMs: number;
-  intervalMs: number;
-  fetchFn?: typeof fetch;
-}
+import type { SmokeCheck, SmokeOptions } from './types.js';
 
 async function getJson<T>(fetchFn: typeof fetch, url: string): Promise<T> {
   const res = await fetchFn(url, { signal: AbortSignal.timeout(5000) });

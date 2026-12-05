@@ -1,10 +1,9 @@
 import { CATEGORY_LABELS, TOPIC_LABELS } from '../../shared/taxonomy.js';
-import type { FixSuggestion, Summary, TimeRange } from '../../shared/types/insight.types.js';
+import type { FixSuggestion, Summary } from '../../shared/types/insight.types.js';
 import type { StoredSummary } from '../store/types.js';
-import { computeKpis, summaryGroups, type PeriodData } from './aggregate.js';
-import type { InsightProvider } from './providers/types.js';
+import { computeKpis, summaryGroups } from './aggregate.js';
 import { summaryDraftSchema } from './schema.js';
-import type { SummaryDraft, SummaryGroup, SummaryInput } from './types.js';
+import type { PeriodData, SummaryDraft, SummaryGroup, SummaryInput, SummaryRequest } from './types.js';
 
 /** Every number in the text must appear in the input. Catches invented figures. */
 export function findUngroundedNumbers(text: string, input: unknown): string[] {
@@ -54,17 +53,6 @@ function attachNumbers(draft: SummaryDraft, groups: SummaryGroup[], data: Period
     const example = data.insights.find((i) => i.category === fix.category && i.topic === fix.topic && i.evidenceQuote === group.quotes[0]);
     return [{ ...fix, calls: group.calls, humanMinutes: group.humanMinutes, exampleQuote: group.quotes[0] ?? '', exampleCallId: example?.callId ?? '' }];
   });
-}
-
-export interface SummaryRequest {
-  range: TimeRange;
-  agent: string | null;
-  data: PeriodData;
-  provider: InsightProvider;
-  previous: StoredSummary | null;
-  now: Date;
-  timeoutMs?: number;
-  log?: (message: string) => void;
 }
 
 /**

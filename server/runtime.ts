@@ -1,18 +1,11 @@
-import { ProviderRegistry, buildProviders } from './analysis/providers/registry.js';
-import type { Config } from './config.js';
+import { buildProviders, ProviderRegistry } from './analysis/providers/registry.js';
 import { BullMqQueue } from './jobs/bullmqQueue.js';
 import { MemoryQueue } from './jobs/memoryQueue.js';
 import type { JobQueue } from './jobs/types.js';
 import { MemoryStore } from './store/memoryStore.js';
 import { PostgresStore } from './store/postgresStore.js';
 import type { Store } from './store/types.js';
-
-export interface Runtime {
-  store: Store;
-  queue: JobQueue;
-  registry: ProviderRegistry;
-  close(): Promise<void>;
-}
+import type { Config, Runtime } from './types.js';
 
 /**
  * Picks the backends from the config: Postgres + BullMQ in Docker,

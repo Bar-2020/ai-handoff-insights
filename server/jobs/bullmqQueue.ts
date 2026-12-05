@@ -1,11 +1,7 @@
-import { Queue, UnrecoverableError, Worker, type Job, type JobType } from 'bullmq';
+import { type Job, type JobType, Queue, UnrecoverableError, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { JobCounts, JobInfo, JobStatus } from '../../shared/types/job.types.js';
-import { DEFAULT_RETRY, PermanentJobError, type JobHandler, type JobQueue, type JobWorker, type RetryPolicy, type WorkerOptions } from './types.js';
-
-interface JobData {
-  callId: string;
-}
+import { DEFAULT_RETRY, type JobData, type JobHandler, type JobQueue, type JobWorker, PermanentJobError, type RetryPolicy, type WorkerOptions } from './types.js';
 
 const STATUS: Partial<Record<string, JobStatus>> = {
   waiting: 'pending',

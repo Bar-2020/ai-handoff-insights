@@ -58,3 +58,5 @@ export interface Store extends CallStore, InsightStore, SummaryStore, SettingsSt
   init(): Promise<void>;
   close(): Promise<void>;
 }
+
+export type PgRow = Record<string, unknown>;

@@ -2,18 +2,11 @@ import { handoffTypeOf } from '../../shared/taxonomy.js';
 import type { Transcript } from '../../shared/types/call.types.js';
 import type { CallInsight } from '../../shared/types/insight.types.js';
 import { insightDraftSchema } from './schema.js';
+import type { InsightMeta } from './types.js';
 
 /** The provider answered, but the answer can't be trusted. The job will retry. */
 export class InsightValidationError extends Error {
   override readonly name = 'InsightValidationError';
-}
-
-export interface InsightMeta {
-  callId: string;
-  language: Transcript['language'];
-  provider: string;
-  model: string;
-  analyzedAt: string;
 }
 
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();

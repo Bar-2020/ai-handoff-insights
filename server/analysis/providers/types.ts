@@ -28,3 +28,19 @@ export interface JsonRequest {
 
 /** Sends a request and returns the model's raw JSON text. Swapped for a stub in tests. */
 export type JsonTransport = (request: JsonRequest) => Promise<string>;
+
+export interface GeminiConfig {
+  apiKey: string;
+  model: string;
+}
+
+export interface OpenAiConfig {
+  /** https://api.openai.com/v1, an Azure or vLLM endpoint, or Ollama at http://localhost:11434/v1 */
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
+
+export interface ChatCompletion {
+  choices?: Array<{ message?: { content?: string | null; refusal?: string | null } }>;
+}

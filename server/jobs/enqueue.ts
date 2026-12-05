@@ -1,15 +1,11 @@
 import { aiFinished } from '../../shared/taxonomy.js';
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
-import type { Store, UpsertResult } from '../store/types.js';
-import type { JobQueue } from './types.js';
+import type { Store } from '../store/types.js';
+import type { IngestResult, JobQueue } from './types.js';
 
 /** A call needs analysis once we have both halves and the AI did not finish it. */
 export function needsAnalysis(call: CallRecord | null, transcript: Transcript | null): boolean {
   return Boolean(call && transcript && !aiFinished(call.outcome));
-}
-
-export interface IngestResult extends UpsertResult {
-  queued: boolean;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Transcript } from '../../shared/types/call.types.js';
+import type { TranscriptPayload } from './types.js';
 
 /** What the AI agent service POSTs when the bot's part of a call ends. */
 export const transcriptPayloadSchema = z.object({
@@ -21,8 +22,6 @@ export const transcriptPayloadSchema = z.object({
     .min(1)
     .max(500),
 });
-
-export type TranscriptPayload = z.infer<typeof transcriptPayloadSchema>;
 
 export function toTranscript(payload: TranscriptPayload): Transcript {
   return {

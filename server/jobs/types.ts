@@ -1,4 +1,5 @@
 import type { JobCounts, JobInfo } from '../../shared/types/job.types.js';
+import type { UpsertResult } from '../store/types.js';
 
 /** Throw this from a handler when retrying cannot help, e.g. the call no longer exists. */
 export class PermanentJobError extends Error {
@@ -42,3 +43,28 @@ export interface JobQueue {
 }
 
 export const DEFAULT_RETRY: RetryPolicy = { attempts: 3, backoffMs: 30_000 };
+
+export type MemoryJobState = 'waiting' | 'delayed' | 'active' | 'completed' | 'failed';
+
+export interface MemoryJob {
+  callId: string;
+  state: MemoryJobState;
+  attempts: number;
+  error: string | null;
+  updatedAt: number;
+}
+
+export interface RegisteredWorker {
+  handler: JobHandler;
+  options: WorkerOptions;
+  running: number;
+  closed: boolean;
+}
+
+export interface IngestResult extends UpsertResult {
+  queued: boolean;
+}
+
+export interface JobData {
+  callId: string;
+}

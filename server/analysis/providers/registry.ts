@@ -1,6 +1,6 @@
 import type { ProviderOption } from '../../../shared/types/api.types.js';
-import type { Config } from '../../config.js';
 import type { SettingsStore } from '../../store/types.js';
+import type { Config } from '../../types.js';
 import { GeminiProvider } from './gemini.js';
 import { MockProvider } from './mock.js';
 import { OpenAiCompatibleProvider } from './openaiCompatible.js';

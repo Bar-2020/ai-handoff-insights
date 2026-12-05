@@ -1,24 +1,7 @@
 import type { JobCounts, JobInfo } from '../../shared/types/job.types.js';
-import { DEFAULT_RETRY, PermanentJobError, type JobHandler, type JobQueue, type JobWorker, type RetryPolicy, type WorkerOptions } from './types.js';
+import { DEFAULT_RETRY, type JobHandler, type JobQueue, type JobWorker, type MemoryJob, type MemoryJobState, PermanentJobError, type RegisteredWorker, type RetryPolicy, type WorkerOptions } from './types.js';
 
-type State = 'waiting' | 'delayed' | 'active' | 'completed' | 'failed';
-
-interface Job {
-  callId: string;
-  state: State;
-  attempts: number;
-  error: string | null;
-  updatedAt: number;
-}
-
-interface Registered {
-  handler: JobHandler;
-  options: WorkerOptions;
-  running: number;
-  closed: boolean;
-}
-
-const STATUS: Record<State, JobInfo['status']> = {
+const STATUS: Record<MemoryJobState, JobInfo['status']> = {
   waiting: 'pending',
   delayed: 'pending',
   active: 'processing',
@@ -32,9 +15,9 @@ const STATUS: Record<State, JobInfo['status']> = {
  * exponential backoff, then "failed" until someone retries it.
  */
 export class MemoryQueue implements JobQueue {
-  private readonly jobs = new Map<string, Job>();
+  private readonly jobs = new Map<string, MemoryJob>();
   private readonly line: string[] = [];
-  private readonly workers: Registered[] = [];
+  private readonly workers: RegisteredWorker[] = [];
   private readonly timers = new Set<NodeJS.Timeout>();
 
   constructor(private readonly policy: RetryPolicy = DEFAULT_RETRY) {}
@@ -48,7 +31,7 @@ export class MemoryQueue implements JobQueue {
   }
 
   startWorker(handler: JobHandler, options: WorkerOptions): JobWorker {
-    const worker: Registered = { handler, options, running: 0, closed: false };
+    const worker: RegisteredWorker = { handler, options, running: 0, closed: false };
     this.workers.push(worker);
     this.dispatch();
     return {
@@ -102,7 +85,7 @@ export class MemoryQueue implements JobQueue {
     }
   }
 
-  private async run(worker: Registered, job: Job): Promise<void> {
+  private async run(worker: RegisteredWorker, job: MemoryJob): Promise<void> {
     worker.running += 1;
     job.state = 'active';
     job.attempts += 1;
@@ -125,7 +108,7 @@ export class MemoryQueue implements JobQueue {
     }
   }
 
-  private later(job: Job, delayMs: number): void {
+  private later(job: MemoryJob, delayMs: number): void {
     const timer = setTimeout(() => {
       this.timers.delete(timer);
       job.state = 'waiting';
@@ -136,7 +119,7 @@ export class MemoryQueue implements JobQueue {
   }
 }
 
-function info(job: Job): JobInfo {
+function info(job: MemoryJob): JobInfo {
   return {
     callId: job.callId,
     status: STATUS[job.state],

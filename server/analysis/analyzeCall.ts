@@ -2,9 +2,8 @@ import { aiFinished } from '../../shared/taxonomy.js';
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
 import type { CallInsight } from '../../shared/types/insight.types.js';
 import { redactTranscript } from '../privacy/redact.js';
-import type { Store } from '../store/types.js';
-import type { ProviderRegistry } from './providers/registry.js';
 import type { InsightProvider } from './providers/types.js';
+import type { AnalyzeDeps, AnalyzeResult } from './types.js';
 import { validateInsight } from './validate.js';
 
 /** One call through one provider: redact, ask, validate. Throws on any failure. */
@@ -36,14 +35,6 @@ export async function analyzeCall(
     analyzedAt: new Date().toISOString(),
   });
 }
-
-export interface AnalyzeDeps {
-  store: Store;
-  registry: ProviderRegistry;
-  timeoutMs?: number;
-}
-
-export type AnalyzeResult = { status: 'saved'; insight: CallInsight } | { status: 'skipped'; reason: string };
 
 /**
  * The job handler: analyze a stored call with the active provider and save

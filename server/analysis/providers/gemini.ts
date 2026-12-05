@@ -2,12 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { buildAnalyzePrompt, buildSummaryPrompt } from '../prompt.js';
 import { insightDraftSchema, providerSchema, summaryDraftSchema } from '../schema.js';
 import type { AnalyzeInput, Prompt, SummaryInput } from '../types.js';
-import type { InsightProvider, JsonRequest, JsonTransport } from './types.js';
-
-export interface GeminiConfig {
-  apiKey: string;
-  model: string;
-}
+import type { GeminiConfig, InsightProvider, JsonRequest, JsonTransport } from './types.js';
 
 /** Calls the Gemini API with a JSON schema, so the answer comes back as JSON. */
 function geminiTransport(apiKey: string): JsonTransport {

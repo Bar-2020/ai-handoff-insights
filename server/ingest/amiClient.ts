@@ -1,9 +1,7 @@
-import { Socket, createConnection } from 'node:net';
+import { createConnection, Socket } from 'node:net';
 import { AmiFramer, formatAmiMessage } from '../../shared/ami/protocol.js';
 import type { AmiMessage } from '../../shared/ami/types.js';
-import type { AmiClientOptions, AmiClientStatus } from './types.js';
-
-type EventHandler = (event: AmiMessage) => void;
+import type { AmiClientOptions, AmiClientStatus, AmiEventHandler } from './types.js';
 
 /**
  * Minimal Asterisk Manager Interface client: logs in, receives events,
@@ -18,7 +16,7 @@ export class AmiClient {
   private retryTimer: NodeJS.Timeout | null = null;
   private loginTimer: NodeJS.Timeout | null = null;
   private awaitingPong = false;
-  private readonly handlers: EventHandler[] = [];
+  private readonly handlers: AmiEventHandler[] = [];
   private _status: AmiClientStatus = 'disconnected';
 
   constructor(private readonly options: AmiClientOptions) {}
@@ -27,7 +25,7 @@ export class AmiClient {
     return this._status;
   }
 
-  onEvent(handler: EventHandler): void {
+  onEvent(handler: AmiEventHandler): void {
     this.handlers.push(handler);
   }
 

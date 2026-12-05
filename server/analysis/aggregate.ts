@@ -1,26 +1,15 @@
-import { FAILURE_CATEGORIES, aiFinished, handoffTypeOf, isHandoff } from '../../shared/taxonomy.js';
+import { aiFinished, FAILURE_CATEGORIES, handoffTypeOf, isHandoff } from '../../shared/taxonomy.js';
 import type { AgentRow, InsightsResponse, Kpis, ReasonRow, TrendPoint } from '../../shared/types/api.types.js';
 import type { CallRecord } from '../../shared/types/call.types.js';
 import type { CallInsight, TimeRange, Topic } from '../../shared/types/insight.types.js';
-import type { SummaryGroup } from './types.js';
+import type { AggregateInput, PeriodData, SummaryGroup, Window } from './types.js';
 
 const RANGE_MS: Record<TimeRange, number> = { '24h': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000 };
-
-export interface Window {
-  from: Date;
-  to: Date;
-  previousFrom: Date;
-}
 
 /** The selected range and the same-length range right before it, for the change arrows. */
 export function windowFor(range: TimeRange, now: Date): Window {
   const length = RANGE_MS[range];
   return { from: new Date(now.getTime() - length), to: now, previousFrom: new Date(now.getTime() - 2 * length) };
-}
-
-export interface PeriodData {
-  calls: CallRecord[];
-  insights: CallInsight[];
 }
 
 /** Agent id shown for calls whose PBX record named no AI agent. */
@@ -159,15 +148,6 @@ export function summaryGroups({ calls, insights }: PeriodData, limit = 5): Summa
         fixIdeas: unique(group.map((i) => i.suggestedFix)),
       };
     });
-}
-
-export interface AggregateInput {
-  range: TimeRange;
-  agent: string | null;
-  now: Date;
-  current: PeriodData;
-  previous: PeriodData;
-  agentModels: Record<string, string>;
 }
 
 /** Everything on the dashboard except the summary text, computed in code from stored rows. */

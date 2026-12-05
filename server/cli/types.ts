@@ -1,5 +1,5 @@
-import type { CallRecord, Language, Transcript } from '../../shared/types/call.types.js';
 import type { ScenarioLabel } from '../../shared/scenarios/types.js';
+import type { CallRecord, Language, Transcript } from '../../shared/types/call.types.js';
 
 /** One synthetic failed call with its ground-truth label. */
 export interface EvalCase {
@@ -42,4 +42,12 @@ export interface SmokeCheck {
   name: string;
   ok: boolean;
   detail: string;
+}
+
+export interface SmokeOptions {
+  baseUrl: string;
+  /** How long to wait for every check to pass. */
+  timeoutMs: number;
+  intervalMs: number;
+  fetchFn?: typeof fetch;
 }

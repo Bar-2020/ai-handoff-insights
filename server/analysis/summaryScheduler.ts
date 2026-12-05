@@ -1,20 +1,11 @@
 import type { TimeRange } from '../../shared/types/insight.types.js';
-import type { Store } from '../store/types.js';
-import { forAgent, windowFor, type PeriodData } from './aggregate.js';
-import type { ProviderRegistry } from './providers/registry.js';
+import { forAgent, windowFor } from './aggregate.js';
 import { buildSummary } from './summary.js';
+import type { PeriodData, SchedulerDeps } from './types.js';
 
 export const RANGES: readonly TimeRange[] = ['24h', '7d', '30d'];
 
 export const summaryKey = (range: TimeRange, agent: string | null) => `${range}:${agent ?? 'all'}`;
-
-export interface SchedulerDeps {
-  store: Store;
-  registry: ProviderRegistry;
-  intervalMs: number;
-  log?: (message: string) => void;
-  now?: () => Date;
-}
 
 /**
  * Rewrites the fixes summaries on a fixed interval, for every range and for
