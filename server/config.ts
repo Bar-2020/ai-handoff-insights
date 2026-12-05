@@ -7,6 +7,14 @@ export interface AmiConfig {
 
 export interface Config {
   port: number;
+  /** Postgres. Without it, data lives in memory (fine for `npm run dev` and tests). */
+  databaseUrl: string | null;
+  /** Redis for the BullMQ job queue. Without it, jobs run in an in-memory queue inside the app. */
+  redisUrl: string | null;
+  /** Run the analysis worker inside the app process. On by default when there is no Redis. */
+  embeddedWorker: boolean;
+  /** Calls one worker analyzes at the same time. */
+  workerConcurrency: number;
   /** Shared secret for /ingest. FreeSWITCH sends it as Basic auth, the AI agent service as Bearer. */
   ingestToken: string;
   /** Asterisk manager connection. Null when AMI_HOST is not set. */
@@ -25,8 +33,15 @@ function int(value: string | undefined, fallback: number): number {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const redisUrl = env.REDIS_URL || null;
+  const databaseUrl = env.DATABASE_URL || null;
+  if (redisUrl && !databaseUrl) throw new Error('REDIS_URL needs DATABASE_URL: separate workers need a shared database');
   return {
     port: int(env.PORT, 3000),
+    databaseUrl,
+    redisUrl,
+    embeddedWorker: env.RUN_WORKER ? env.RUN_WORKER === 'true' : !redisUrl,
+    workerConcurrency: int(env.WORKER_CONCURRENCY, 4),
     ingestToken: env.INGEST_TOKEN || 'dev-ingest-token',
     ami: env.AMI_HOST
       ? {
