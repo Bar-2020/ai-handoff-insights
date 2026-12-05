@@ -53,7 +53,8 @@ function microEpoch(value: string | undefined): number | null {
 }
 
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
-const span = (from: number | null, to: number | null) => (from !== null && to !== null ? Math.max(0, to - from) : 0);
+/** Whole seconds: the callflow fallback gives fractional epochs, and the store keeps integers. */
+const span = (from: number | null, to: number | null) => (from !== null && to !== null ? Math.max(0, Math.round(to - from)) : 0);
 
 const RAW_FIELDS = [
   'uuid',

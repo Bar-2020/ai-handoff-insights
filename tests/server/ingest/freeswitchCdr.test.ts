@@ -90,7 +90,11 @@ describe('mapFreeswitchCdr', () => {
     const cdr = rawJson();
     delete cdr.variables!.start_epoch;
     delete cdr.variables!.end_epoch;
+    delete cdr.variables!.answer_epoch;
+    delete cdr.variables!.cc_queue_terminated_epoch;
     const call = mapOk(cdr);
     expect(call.startedAt).toBe('2025-12-05T12:00:00.105Z');
+    // Callflow times are in microseconds; spans are stored as whole seconds (integer columns).
+    for (const span of [call.aiSec, call.queueWaitSec, call.humanTalkSec]) expect(Number.isInteger(span)).toBe(true);
   });
 });
