@@ -22,3 +22,19 @@ export interface FreeswitchCallflow {
 
 /** Result of mapping one inbound record. */
 export type MapResult<T> = { ok: true; value: T } | { ok: false; reason: string };
+
+export interface AmiClientOptions {
+  host: string;
+  port: number;
+  username: string;
+  secret: string;
+  /** Event classes to receive. Cdr events are class "cdr", queue events are class "agent". */
+  events?: string;
+  /** Keepalive interval. A missing Pong forces a reconnect. */
+  pingMs?: number;
+  /** Max delay between reconnect attempts. */
+  maxBackoffMs?: number;
+  log?: (message: string) => void;
+}
+
+export type AmiClientStatus = 'connecting' | 'connected' | 'disconnected';
