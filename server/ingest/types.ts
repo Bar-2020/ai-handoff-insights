@@ -32,6 +32,8 @@ export interface AmiClientOptions {
   events?: string;
   /** Keepalive interval. A missing Pong forces a reconnect. */
   pingMs?: number;
+  /** Time allowed from connect to a successful Login before reconnecting. */
+  loginTimeoutMs?: number;
   /** Max delay between reconnect attempts. */
   maxBackoffMs?: number;
   log?: (message: string) => void;

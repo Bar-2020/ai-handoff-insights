@@ -94,4 +94,21 @@ describe('AmiClient', () => {
     asterisk.broadcast({ Event: 'Cdr', UniqueID: '2.2' });
     await vi.waitFor(() => expect(events.map((e) => e.UniqueID)).toEqual(['2.2']));
   });
+
+  it('reconnects when the peer accepts the connection but never answers', async () => {
+    let connections = 0;
+    const sockets = new Set<Socket>();
+    const silent = createServer((socket) => {
+      connections += 1;
+      sockets.add(socket);
+    });
+    servers.push({ close: () => new Promise<void>((resolve) => { sockets.forEach((s) => s.destroy()); silent.close(() => resolve()); }) });
+    const port = await new Promise<number>((resolve) => silent.listen(0, '127.0.0.1', () => resolve((silent.address() as AddressInfo).port)));
+
+    const client = new AmiClient({ host: '127.0.0.1', port, username: 'insights', secret: 'x', maxBackoffMs: 50, loginTimeoutMs: 50 });
+    clients.push(client);
+    client.start();
+    await vi.waitFor(() => expect(connections).toBeGreaterThanOrEqual(2));
+    expect(client.status).not.toBe('connected');
+  });
 });

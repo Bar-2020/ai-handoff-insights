@@ -16,6 +16,7 @@ export class AmiClient {
   private actionId = 0;
   private pingTimer: NodeJS.Timeout | null = null;
   private retryTimer: NodeJS.Timeout | null = null;
+  private loginTimer: NodeJS.Timeout | null = null;
   private awaitingPong = false;
   private readonly handlers: EventHandler[] = [];
   private _status: AmiClientStatus = 'disconnected';
@@ -52,6 +53,12 @@ export class AmiClient {
     const socket = createConnection({ host: this.options.host, port: this.options.port });
     this.socket = socket;
     socket.setEncoding('utf8');
+    // A peer that accepts TCP but never sends the banner or answers Login would otherwise hang here forever.
+    this.loginTimer = setTimeout(() => {
+      if (this._status === 'connected') return;
+      this.log('no login answer, reconnecting');
+      socket.destroy();
+    }, this.options.loginTimeoutMs ?? 10_000);
 
     socket.on('data', (chunk: string) => {
       let data = chunk;
@@ -88,6 +95,8 @@ export class AmiClient {
       if (message.Response === 'Success') {
         this._status = 'connected';
         this.attempt = 0;
+        if (this.loginTimer) clearTimeout(this.loginTimer);
+        this.loginTimer = null;
         this.startPing();
         this.log('logged in');
       } else {
@@ -128,6 +137,8 @@ export class AmiClient {
   private teardown(): void {
     if (this.pingTimer) clearInterval(this.pingTimer);
     this.pingTimer = null;
+    if (this.loginTimer) clearTimeout(this.loginTimer);
+    this.loginTimer = null;
     this.awaitingPong = false;
     this._status = 'disconnected';
     if (this.socket) {
