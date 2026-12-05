@@ -407,7 +407,7 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
     category: 'other',
     ending: 'handoff',
     weight: 2,
-    failureTurn: 3,
+    failureTurn: 4,
     lines: [
       GREETING,
       caller({
