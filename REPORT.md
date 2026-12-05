@@ -66,6 +66,7 @@ When an AI agent cannot finish a call, the call goes to a human or the caller ha
 3. **Designing.** I worked in plan mode and rejected the plan several times with design questions: how to test it without a real phone system, how workers can run safely in parallel, why a Postgres queue and not RabbitMQ, how to handle different AI agent configurations. Each answer changed the plan.
 4. **Building.** The assistant wrote the code in small commits, each with tests. I set the rules: TypeScript on both sides, React with Vite, one folder per component with separate style and types files, simple npm commands, Docker up and down.
 5. **Checking.** It ran the whole stack in Docker, scaled workers to 3, restarted it, and took screenshots of the dashboard to look for layout problems.
+6. **Reviewing.** At the end I asked for a review of every commit, the plan and the code. A code review pass found 12 bugs that the tests had missed, such as a FreeSWITCH record with only callflow times failing on Postgres, and an Asterisk login that could hang forever. Each fix came with a test. Checking the plan also showed that some types had drifted into code files, against my own rule.
 
 ## 4. Prompts and iterations
 
@@ -124,7 +125,7 @@ Choices inside the feature are listed in the README under "Decisions". The main 
 - Workers that redact, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and mock providers, switchable from the dashboard.
 - `npm run eval` (accuracy against labels) and `npm run smoke` (checks a running stack).
-- 205 tests: parsers on real-shaped samples, the AMI client against the AMI server over TCP, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with both simulators, and the React components.
+- 218 tests: parsers on real-shaped samples, the AMI client against the AMI server over TCP, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with both simulators, and the React components.
 
 ### Real versus simulated
 
