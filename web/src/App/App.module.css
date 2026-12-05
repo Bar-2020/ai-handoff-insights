@@ -1,0 +1,19 @@
+.page {
+  min-height: 100vh;
+}
+
+.top {
+  padding: 16px 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.main {
+  padding: 0 24px 32px;
+  display: grid;
+  gap: var(--gap);
+  max-width: 1440px;
+}

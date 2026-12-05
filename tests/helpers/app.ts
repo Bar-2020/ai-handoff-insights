@@ -15,10 +15,12 @@ export interface TestAppOptions {
   providers?: InsightProvider[];
   /** Start an in-process worker, as `npm run dev` does. */
   worker?: boolean;
+  /** Extra environment for loadConfig. */
+  env?: Record<string, string>;
 }
 
 export function createTestApp(options: TestAppOptions = {}) {
-  const config = loadConfig({ INGEST_TOKEN: TEST_TOKEN });
+  const config = loadConfig({ INGEST_TOKEN: TEST_TOKEN, WEB_DIR: '/nonexistent', ...options.env });
   const store = new MemoryStore();
   const queue = new MemoryQueue({ attempts: 3, backoffMs: 10 });
   const ingest = new Ingest(store, queue);

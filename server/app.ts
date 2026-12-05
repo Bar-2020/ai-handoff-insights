@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import { callsRoutes } from './api/calls.routes.js';
 import { insightsRoutes } from './api/insights.routes.js';
@@ -19,6 +21,15 @@ export function createApp({ config, store, queue, ingest, registry, summaries }:
   app.use('/api', callsRoutes(store, queue));
   app.use('/api', jobsRoutes(queue));
   app.use('/api', settingsRoutes(registry));
+
+  if (existsSync(config.webDir)) {
+    app.use(express.static(config.webDir));
+    // Single-page app: any other GET outside the API gets the dashboard.
+    app.get('/{*path}', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/ingest/')) return next();
+      res.sendFile(path.join(config.webDir, 'index.html'));
+    });
+  }
 
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
     console.error(error);

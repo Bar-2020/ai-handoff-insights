@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 export interface AmiConfig {
   host: string;
   port: number;
@@ -25,6 +27,8 @@ export interface Config {
   summaryIntervalMs: number;
   gemini: { apiKey: string; model: string };
   openai: { baseUrl: string; apiKey: string; model: string };
+  /** Built dashboard to serve. Skipped when the folder does not exist (e.g. while Vite serves it). */
+  webDir: string;
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -59,5 +63,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       apiKey: env.OPENAI_API_KEY ?? '',
       model: env.OPENAI_MODEL ?? '',
     },
+    webDir: path.resolve(env.WEB_DIR || 'web/dist'),
   };
 }
