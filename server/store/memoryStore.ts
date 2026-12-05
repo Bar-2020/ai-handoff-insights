@@ -1,10 +1,12 @@
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
+import type { CallInsight } from '../../shared/types/insight.types.js';
 import type { Store, UpsertResult } from './types.js';
 
 /** In-process store for tests and `npm run dev`. Same behavior as the Postgres store. */
 export class MemoryStore implements Store {
   private readonly calls = new Map<string, CallRecord>();
   private readonly transcripts = new Map<string, Transcript>();
+  private readonly insights = new Map<string, CallInsight>();
   private readonly settings = new Map<string, string>();
 
   async init(): Promise<void> {}
@@ -31,6 +33,25 @@ export class MemoryStore implements Store {
   async getTranscript(callId: string): Promise<Transcript | null> {
     const transcript = this.transcripts.get(callId);
     return transcript ? structuredClone(transcript) : null;
+  }
+
+  async saveInsight(insight: CallInsight): Promise<UpsertResult> {
+    if (this.insights.has(insight.callId)) return { created: false };
+    this.insights.set(insight.callId, structuredClone(insight));
+    return { created: true };
+  }
+
+  async getInsight(callId: string): Promise<CallInsight | null> {
+    const insight = this.insights.get(callId);
+    return insight ? structuredClone(insight) : null;
+  }
+
+  async insightsBetween(from: Date, to: Date): Promise<CallInsight[]> {
+    const calls = await this.callsBetween(from, to);
+    return calls.flatMap((call) => {
+      const insight = this.insights.get(call.callId);
+      return insight ? [structuredClone(insight)] : [];
+    });
   }
 
   async getSetting(key: string): Promise<string | null> {

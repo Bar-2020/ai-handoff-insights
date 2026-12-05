@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Store } from '../../../server/store/types.js';
-import { makeCall, makeTranscript } from '../../helpers/factories.js';
+import { makeCall, makeInsight, makeTranscript } from '../../helpers/factories.js';
 
 /** Behavior every Store must have. Run against the memory store and, when available, Postgres. */
 export function describeStoreContract(name: string, createStore: () => Promise<Store>): void {
@@ -18,6 +18,16 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       const transcript = await store.getTranscript('freeswitch:a1b2c3');
       expect(transcript?.turns).toHaveLength(3);
       expect(await store.getTranscript('freeswitch:missing')).toBeNull();
+    });
+
+    it('saves one insight per call, first write wins', async () => {
+      const store = await createStore();
+      await store.upsertCall(makeCall());
+      expect(await store.saveInsight(makeInsight({ category: 'missing_knowledge' }))).toEqual({ created: true });
+      expect(await store.saveInsight(makeInsight({ category: 'other' }))).toEqual({ created: false });
+      expect((await store.getInsight('freeswitch:a1b2c3'))?.category).toBe('missing_knowledge');
+      const between = await store.insightsBetween(new Date('2026-12-01T00:00:00Z'), new Date('2026-12-02T00:00:00Z'));
+      expect(between).toHaveLength(1);
     });
 
     it('keeps settings', async () => {

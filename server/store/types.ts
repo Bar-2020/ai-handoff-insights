@@ -1,4 +1,5 @@
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
+import type { CallInsight } from '../../shared/types/insight.types.js';
 
 export interface UpsertResult {
   /** True when this id was seen for the first time. */
@@ -16,13 +17,21 @@ export interface CallStore {
   callsBetween(from: Date, to: Date): Promise<CallRecord[]>;
 }
 
+export interface InsightStore {
+  /** First write wins: a second analysis of the same call is ignored. */
+  saveInsight(insight: CallInsight): Promise<UpsertResult>;
+  getInsight(callId: string): Promise<CallInsight | null>;
+  /** Insights for calls that started in [from, to). */
+  insightsBetween(from: Date, to: Date): Promise<CallInsight[]>;
+}
+
 /** Small key/value settings, e.g. the active AI provider. */
 export interface SettingsStore {
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
 }
 
-export interface Store extends CallStore, SettingsStore {
+export interface Store extends CallStore, InsightStore, SettingsStore {
   init(): Promise<void>;
   close(): Promise<void>;
 }

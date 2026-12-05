@@ -1,4 +1,5 @@
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
+import type { CallInsight } from '../../shared/types/insight.types.js';
 
 export function makeCall(overrides: Partial<CallRecord> = {}): CallRecord {
   const nativeId = overrides.nativeId ?? 'a1b2c3';
@@ -35,6 +36,24 @@ export function makeTranscript(overrides: Partial<Transcript> = {}): Transcript 
       { index: 1, speaker: 'caller', text: 'How much is the 1 Gbps fiber plan?', atSec: 4 },
       { index: 2, speaker: 'bot', text: "I'm sorry, I don't have the current prices for that plan.", atSec: 9 },
     ],
+    ...overrides,
+  };
+}
+
+export function makeInsight(overrides: Partial<CallInsight> = {}): CallInsight {
+  return {
+    callId: 'freeswitch:a1b2c3',
+    category: 'missing_knowledge',
+    topic: 'fiber_prices',
+    failureTurn: 2,
+    evidenceQuote: "I don't have the current prices",
+    rootCause: 'No price data.',
+    suggestedFix: 'Add prices.',
+    confidence: 0.9,
+    handoffType: 'forced',
+    provider: 'mock',
+    model: 'rules-v1',
+    analyzedAt: '2026-12-01T10:05:00.000Z',
     ...overrides,
   };
 }
