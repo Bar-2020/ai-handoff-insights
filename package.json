@@ -8,11 +8,17 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "concurrently -k -n app,web,freeswitch,asterisk -c blue,magenta,green,yellow \"npm:dev:app\" \"npm:dev:web\" \"npm:dev:freeswitch\" \"npm:dev:asterisk\"",
+    "dev:app": "tsx watch --clear-screen=false --env-file=.env.dev server/index.ts",
     "dev:web": "vite --config web/vite.config.ts",
+    "dev:freeswitch": "tsx simulator/index.ts --pbx=freeswitch --backfill-days=14 --backfill-per-day=60",
+    "dev:asterisk": "tsx simulator/index.ts --pbx=asterisk --backfill-days=14 --backfill-per-day=60",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "eval": "tsx server/cli/eval.ts",
     "smoke": "tsx server/cli/smoke.ts",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs && npm run build:web",
     "build:web": "vite build --config web/vite.config.ts",
     "start": "node dist/server/index.js"
