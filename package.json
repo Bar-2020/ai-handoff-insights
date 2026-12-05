@@ -15,6 +15,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
@@ -26,6 +27,7 @@
     "bullmq": "^6.7.12",
     "express": "^5.3.0",
     "ioredis": "^6.1.1",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   }
 }
