@@ -36,10 +36,12 @@ export class ProviderRegistry {
     return this.byId.get(id);
   }
 
+  /** A provider that lost its key (or a default without one) is skipped, so jobs do not fail on every call. */
   async activeId(): Promise<string> {
+    const usable = (id: string | null): id is string => Boolean(id && this.byId.get(id)?.isConfigured());
     const saved = await this.settings.getSetting(SETTING_KEY);
-    if (saved && this.byId.has(saved)) return saved;
-    return this.byId.has(this.defaultId) ? this.defaultId : 'mock';
+    if (usable(saved)) return saved;
+    return usable(this.defaultId) ? this.defaultId : 'mock';
   }
 
   async active(): Promise<InsightProvider> {

@@ -24,6 +24,14 @@ describe('ProviderRegistry', () => {
     expect(await registry.activeId()).toBe('mock');
   });
 
+  it('skips a provider that has no key, so jobs do not fail on every call', async () => {
+    expect(await new ProviderRegistry([new MockProvider(), unconfigured], new MemoryStore(), 'gemini').activeId()).toBe('mock');
+
+    const store = new MemoryStore();
+    await store.setSetting('provider', 'gemini'); // picked earlier, key removed since
+    expect(await new ProviderRegistry([new MockProvider(), unconfigured], store, 'mock').activeId()).toBe('mock');
+  });
+
   it('switches and remembers the choice in the store', async () => {
     const store = new MemoryStore();
     const configured = { ...unconfigured, isConfigured: () => true };
