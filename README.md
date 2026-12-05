@@ -51,7 +51,7 @@ DATABASE_URL=postgres://user:pass@localhost:5432/test REDIS_URL=redis://localhos
 
 ### Using a real model
 
-The default model is a set of offline rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the "Analysis model" dropdown. The choice is saved and every worker uses it from its next job.
+The default model is a set of offline rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the "Analysis model" dropdown. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
 
 | Provider | Settings |
 | --- | --- |
@@ -78,7 +78,7 @@ It prints accuracy per category and language and the most common mistakes. The m
 | `WORKER_CONCURRENCY` | `4` | worker: calls analyzed at the same time |
 | `INGEST_TOKEN` | `dev-ingest-token` | app and simulators: shared secret for `/ingest` |
 | `AMI_HOST`, `AMI_PORT`, `AMI_USERNAME`, `AMI_SECRET` | off, 5038, `insights`, `dev-ami-secret` | app: Asterisk manager connection |
-| `LLM_PROVIDER` | `mock` | app, worker: model until one is picked on the dashboard |
+| `LLM_PROVIDER` | `mock` | app, worker: model until one is picked on the dashboard. Ignored if its key is missing |
 | `SUMMARY_INTERVAL_MIN` | `2` | app: how often "What to fix first" is rewritten |
 | `CALLS_PER_MIN`, `BACKFILL_DAYS`, `BACKFILL_PER_DAY` | 3, 14, 120 | simulators |
 
@@ -173,7 +173,7 @@ web/src/       React dashboard; one folder per component (Name.tsx, Name.module.
 tests/         mirrors the folders above; fixtures are real-shaped CDR and AMI samples
 ```
 
-API: `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs`, `POST /api/jobs/:id/retry`, `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`.
+API: `GET /api/health`, `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs`, `POST /api/jobs/:id/retry`, `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`.
 
 ## Decisions
 
