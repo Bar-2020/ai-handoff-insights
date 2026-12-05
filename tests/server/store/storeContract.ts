@@ -43,6 +43,13 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       expect(await store.callsAwaitingAnalysis(10)).toEqual(['freeswitch:ready']);
     });
 
+    it('reports the model behind each AI agent', async () => {
+      const store = await createStore();
+      await store.upsertTranscript(makeTranscript({ nativeId: 'a', agentId: 'residential', agentModel: 'small' }));
+      await store.upsertTranscript(makeTranscript({ nativeId: 'b', agentId: 'business', agentModel: 'large' }));
+      expect(await store.agentModels()).toEqual({ residential: 'small', business: 'large' });
+    });
+
     it('keeps settings', async () => {
       const store = await createStore();
       expect(await store.getSetting('provider')).toBeNull();

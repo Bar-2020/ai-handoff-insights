@@ -45,16 +45,32 @@ export interface TrendPoint {
   containmentRate: number;
 }
 
+/** One AI agent profile, compared side by side on the dashboard. */
+export interface AgentRow {
+  agentId: string;
+  agentModel: string | null;
+  calls: number;
+  containmentRate: number;
+  forcedShare: number;
+  topCategory: FailureCategory | null;
+  /** 0..1 share of that agent's analyzed calls in its top category. */
+  topCategoryShare: number;
+}
+
 export interface InsightsResponse {
   range: TimeRange;
+  /** Agent filter applied to everything except `agents`. Null means all agents. */
+  agent: string | null;
   computedAt: string;
   nextSummaryAt: string | null;
   kpis: Kpis;
   previousKpis: Kpis;
+  /** Calls the AI did not finish, in the range. */
+  failedCalls: number;
   analyzedCalls: number;
-  unanalyzedCalls: number;
   reasons: ReasonRow[];
   trend: TrendPoint[];
+  agents: AgentRow[];
   summary: Summary | null;
 }
 

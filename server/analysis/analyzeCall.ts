@@ -30,6 +30,7 @@ export async function analyzeCall(
   // Validate against the redacted text: that is what the model saw, and what we store.
   return validateInsight(raw, redacted, {
     callId: call.callId,
+    language: transcript.language,
     provider: provider.id,
     model: provider.model,
     analyzedAt: new Date().toISOString(),

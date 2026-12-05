@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InsightValidationError, validateInsight } from '../../../server/analysis/validate.js';
 import { makeTranscript } from '../../helpers/factories.js';
 
-const meta = { callId: 'freeswitch:a1b2c3', provider: 'mock', model: 'rules-v1', analyzedAt: '2026-12-01T10:05:00.000Z' };
+const meta = { callId: 'freeswitch:a1b2c3', language: 'en' as const, provider: 'mock', model: 'rules-v1', analyzedAt: '2026-12-01T10:05:00.000Z' };
 const transcript = makeTranscript();
 const draft = {
   category: 'missing_knowledge',

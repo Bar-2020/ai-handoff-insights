@@ -10,6 +10,7 @@ export class InsightValidationError extends Error {
 
 export interface InsightMeta {
   callId: string;
+  language: Transcript['language'];
   provider: string;
   model: string;
   analyzedAt: string;

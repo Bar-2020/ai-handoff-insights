@@ -43,6 +43,7 @@ export function makeTranscript(overrides: Partial<Transcript> = {}): Transcript 
 export function makeInsight(overrides: Partial<CallInsight> = {}): CallInsight {
   return {
     callId: 'freeswitch:a1b2c3',
+    language: 'en',
     category: 'missing_knowledge',
     topic: 'fiber_prices',
     failureTurn: 2,

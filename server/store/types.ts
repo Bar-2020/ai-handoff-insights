@@ -15,6 +15,8 @@ export interface CallStore {
   getTranscript(callId: string): Promise<Transcript | null>;
   /** Calls that started in [from, to). */
   callsBetween(from: Date, to: Date): Promise<CallRecord[]>;
+  /** Model name per AI agent id, as reported in transcripts. */
+  agentModels(): Promise<Record<string, string>>;
   /** Ids of calls with a transcript, not finished by the AI, and no insight yet. Oldest first. */
   callsAwaitingAnalysis(limit: number): Promise<string[]>;
 }

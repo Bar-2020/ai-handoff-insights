@@ -54,6 +54,12 @@ export class MemoryStore implements Store {
     });
   }
 
+  async agentModels(): Promise<Record<string, string>> {
+    const models: Record<string, string> = {};
+    for (const transcript of this.transcripts.values()) models[transcript.agentId] = transcript.agentModel;
+    return models;
+  }
+
   async callsAwaitingAnalysis(limit: number): Promise<string[]> {
     return [...this.calls.values()]
       .filter((call) => call.outcome !== 'resolved' && this.transcripts.has(call.callId) && !this.insights.has(call.callId))

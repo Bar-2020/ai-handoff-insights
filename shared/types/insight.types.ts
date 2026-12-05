@@ -1,3 +1,5 @@
+import type { Language } from './call.types.js';
+
 export type FailureCategory =
   | 'missing_knowledge'
   | 'missing_action'
@@ -38,6 +40,8 @@ export interface InsightDraft {
 /** A validated analysis of one call the AI did not finish. */
 export interface CallInsight extends InsightDraft {
   callId: string;
+  /** Language of the call, so quotes can be shown right-to-left when needed. */
+  language: Language;
   handoffType: HandoffType;
   provider: string;
   model: string;
