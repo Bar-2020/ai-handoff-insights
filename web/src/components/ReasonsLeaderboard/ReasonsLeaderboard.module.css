@@ -1,0 +1,160 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  border-top: 1px solid var(--grid);
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+.row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px minmax(250px, 1.2fr) minmax(120px, 1.3fr) 56px 88px;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 6px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.rank {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.planned,
+.avoidable {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.avoidable {
+  color: var(--text-primary);
+  border-color: var(--axis);
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bar {
+  height: 14px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.change {
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  color: var(--good-text);
+}
+
+.bad {
+  color: var(--bad-text);
+}
+
+.neutral {
+  color: var(--text-secondary);
+}
+
+.details {
+  padding: 4px 6px 14px 40px;
+}
+
+.description,
+.facts {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.quotes {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.quotes li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.quotes blockquote {
+  margin: 0;
+  padding: 6px 10px;
+  border-inline-start: 3px solid var(--axis);
+  background: var(--page);
+  border-radius: 4px;
+  flex: 1;
+}
+
+.link,
+.more {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--focus);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.more {
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--text-secondary);
+}

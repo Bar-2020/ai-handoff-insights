@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import type { Filters } from '../api/types';
+import type { FailureCategory, Filters } from '../api/types';
 import { Header } from '../components/Header/Header';
 import { JobStatus } from '../components/JobStatus/JobStatus';
 import { KpiTiles } from '../components/KpiTiles/KpiTiles';
 import { LiveIngest } from '../components/LiveIngest/LiveIngest';
 import { ProviderSwitcher } from '../components/ProviderSwitcher/ProviderSwitcher';
+import { ReasonsLeaderboard } from '../components/ReasonsLeaderboard/ReasonsLeaderboard';
 import { RefreshStatus } from '../components/RefreshStatus/RefreshStatus';
+import { ShareBar } from '../components/ShareBar/ShareBar';
 import { useInsights, useRefreshSummary } from '../hooks/useInsights';
 import { useJobs, useRetryJob } from '../hooks/useJobs';
 import { useLiveStats } from '../hooks/useLiveStats';
@@ -16,6 +18,7 @@ import styles from './App.module.css';
 
 export function App() {
   const [filters, setFilters] = useState<Filters>({ range: '7d', agent: null });
+  const [expanded, setExpanded] = useState<FailureCategory | null>(null);
   const now = useNow();
   const insights = useInsights(filters);
   const runSummary = useRefreshSummary();
@@ -56,6 +59,23 @@ export function App() {
               failedCalls={data.failedCalls}
               analyzedCalls={data.analyzedCalls}
             />
+          </div>
+        )}
+        {data && (
+          <div className={styles.grid}>
+            <ReasonsLeaderboard
+              reasons={data.reasons}
+              analyzedCalls={data.analyzedCalls}
+              expanded={expanded}
+              onToggle={(category) => setExpanded((current) => (current === category ? null : category))}
+              onShowCalls={() => {}}
+              onOpenCall={() => {}}
+              stale={insights.isPlaceholderData}
+              className={styles.wide}
+            />
+            <div className={`${styles.narrow} ${styles.stack}`}>
+              <ShareBar reasons={data.reasons} stale={insights.isPlaceholderData} />
+            </div>
           </div>
         )}
         <div className={styles.grid}>

@@ -25,6 +25,12 @@
   grid-column: span 5;
 }
 
+.stack {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+}
+
 .full {
   grid-column: 1 / -1;
 }
