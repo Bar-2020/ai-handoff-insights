@@ -20,6 +20,14 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       expect(await store.getTranscript('freeswitch:missing')).toBeNull();
     });
 
+    it('keeps settings', async () => {
+      const store = await createStore();
+      expect(await store.getSetting('provider')).toBeNull();
+      await store.setSetting('provider', 'gemini');
+      await store.setSetting('provider', 'openai');
+      expect(await store.getSetting('provider')).toBe('openai');
+    });
+
     it('lists calls in a time window', async () => {
       const store = await createStore();
       await store.upsertCall(makeCall({ nativeId: 'early', startedAt: '2026-12-01T08:00:00.000Z' }));

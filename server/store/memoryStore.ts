@@ -5,6 +5,7 @@ import type { Store, UpsertResult } from './types.js';
 export class MemoryStore implements Store {
   private readonly calls = new Map<string, CallRecord>();
   private readonly transcripts = new Map<string, Transcript>();
+  private readonly settings = new Map<string, string>();
 
   async init(): Promise<void> {}
 
@@ -30,6 +31,14 @@ export class MemoryStore implements Store {
   async getTranscript(callId: string): Promise<Transcript | null> {
     const transcript = this.transcripts.get(callId);
     return transcript ? structuredClone(transcript) : null;
+  }
+
+  async getSetting(key: string): Promise<string | null> {
+    return this.settings.get(key) ?? null;
+  }
+
+  async setSetting(key: string, value: string): Promise<void> {
+    this.settings.set(key, value);
   }
 
   async callsBetween(from: Date, to: Date): Promise<CallRecord[]> {

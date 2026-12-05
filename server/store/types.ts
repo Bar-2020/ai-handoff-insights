@@ -16,7 +16,13 @@ export interface CallStore {
   callsBetween(from: Date, to: Date): Promise<CallRecord[]>;
 }
 
-export interface Store extends CallStore {
+/** Small key/value settings, e.g. the active AI provider. */
+export interface SettingsStore {
+  getSetting(key: string): Promise<string | null>;
+  setSetting(key: string, value: string): Promise<void>;
+}
+
+export interface Store extends CallStore, SettingsStore {
   init(): Promise<void>;
   close(): Promise<void>;
 }

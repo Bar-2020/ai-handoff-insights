@@ -11,6 +11,8 @@ export interface Config {
   ingestToken: string;
   /** Asterisk manager connection. Null when AMI_HOST is not set. */
   ami: AmiConfig | null;
+  /** Provider used until someone picks another on the dashboard. */
+  defaultProvider: string;
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -30,5 +32,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           secret: env.AMI_SECRET || 'dev-ami-secret',
         }
       : null,
+    defaultProvider: env.LLM_PROVIDER || 'mock',
   };
 }
