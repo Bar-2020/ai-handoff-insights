@@ -33,6 +33,20 @@ describe('AsteriskCallTracker', () => {
     const call = fixtureEvents().map((e) => tracker.handle(e)).at(-1)!;
     expect(call.raw.CallerID).toBe('"*******321" <*******321>');
     expect(call.raw['AgentComplete.Reason']).toBe('caller');
+    expect(call.raw.Channel).toBe('PJSIP/trunk-0000002a');
+  });
+
+  it('masks dialled numbers in the destination, channels and dial arguments', () => {
+    const tracker = new AsteriskCallTracker();
+    const events = fixtureEvents().map((event) =>
+      event.Event === 'Cdr'
+        ? { ...event, Destination: '0521234567', DestinationChannel: 'SIP/0521234567-00000a1b', LastData: 'PJSIP/0521234567@trunk' }
+        : event,
+    );
+    const call = events.map((e) => tracker.handle(e)).at(-1)!;
+    expect(call.raw.Destination).toBe('*******567');
+    expect(call.raw.DestinationChannel).toBe('SIP/*******567-00000a1b');
+    expect(call.raw.LastData).toBe('PJSIP/*******567@trunk');
   });
 
   it('updates the call when a queue event arrives after the Cdr', () => {

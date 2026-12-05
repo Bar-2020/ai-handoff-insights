@@ -51,8 +51,10 @@ describe('mapFreeswitchCdr', () => {
     expect(fromForm).toEqual(mapOk(rawJson()));
   });
 
-  it('masks the caller number', () => {
-    expect(mapOk(rawJson()).raw.caller_id_number).toBe('*******567');
+  it('masks the caller and the dialled number', () => {
+    const raw = mapOk(rawJson()).raw;
+    expect(raw.caller_id_number).toBe('*******567');
+    expect(raw.destination_number).toBe('*******500');
   });
 
   it('detects a caller who gave up in the queue', () => {

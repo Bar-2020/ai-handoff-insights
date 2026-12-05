@@ -1,5 +1,5 @@
 import type { CallOutcome, CallRecord } from '../../shared/types/call.types.js';
-import { maskNumber } from '../privacy/redact.js';
+import { maskNumber, maskPhones } from '../privacy/redact.js';
 import type { FreeswitchCdr, MapResult } from './types.js';
 
 /**
@@ -113,7 +113,9 @@ export function mapFreeswitchCdr(cdr: FreeswitchCdr): MapResult<CallRecord> {
   const raw: Record<string, string> = {};
   for (const field of RAW_FIELDS) {
     const value = vars[field];
-    if (value !== undefined) raw[field] = field === 'caller_id_number' ? maskNumber(value) : value;
+    if (value === undefined) continue;
+    // Both ends of the call can be a customer's number (destination_number is, on outbound calls).
+    raw[field] = field === 'caller_id_number' ? maskNumber(value) : field === 'destination_number' ? maskPhones(value) : value;
   }
 
   return {

@@ -1,7 +1,7 @@
 import { amiField } from '../../shared/ami/protocol.js';
 import type { AmiMessage } from '../../shared/ami/types.js';
 import type { CallOutcome, CallRecord } from '../../shared/types/call.types.js';
-import { maskPhones } from '../privacy/redact.js';
+import { maskDialled } from '../privacy/redact.js';
 
 /** Queue facts collected from AMI events before (or after) the Cdr arrives. */
 interface QueueState {
@@ -20,6 +20,9 @@ interface TrackedCall {
 }
 
 const QUEUE_EVENTS = new Set(['QueueCallerJoin', 'AgentConnect', 'AgentComplete', 'QueueCallerAbandon']);
+
+/** CDR fields that can hold a caller's or a dialled number (as such, or inside a channel name or Dial() argument). */
+const DIALLED_FIELDS = new Set(['Source', 'CallerID', 'Destination', 'Channel', 'DestinationChannel', 'LastData']);
 
 const CDR_FIELDS = [
   'Source',
@@ -156,7 +159,7 @@ function buildRecord(uniqueId: string, cdr: AmiMessage, queue: QueueState): Call
   const raw: Record<string, string> = {};
   for (const field of CDR_FIELDS) {
     const value = cdr[field];
-    if (value) raw[field] = field === 'Source' || field === 'CallerID' ? maskPhones(value) : value;
+    if (value) raw[field] = DIALLED_FIELDS.has(field) ? maskDialled(value) : value;
   }
   Object.assign(raw, queue.raw);
 
