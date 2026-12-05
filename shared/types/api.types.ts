@@ -89,6 +89,7 @@ export interface StatsResponse {
 export interface CallListItem {
   callId: string;
   pbx: Pbx;
+  agentId: string | null;
   startedAt: string;
   outcome: CallOutcome;
   language: Language | null;
@@ -114,4 +115,13 @@ export interface ProviderOption {
 export interface ProviderSettings {
   active: string;
   options: ProviderOption[];
+}
+
+export interface CallsResponse {
+  calls: CallListItem[];
+}
+
+export interface JobsResponse {
+  counts: JobCounts;
+  failed: JobInfo[];
 }

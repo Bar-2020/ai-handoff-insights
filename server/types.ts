@@ -1,3 +1,5 @@
+import type { ProviderRegistry } from './analysis/providers/registry.js';
+import type { SummaryControl } from './api/types.js';
 import type { Config } from './config.js';
 import type { Ingest } from './jobs/enqueue.js';
 import type { JobQueue } from './jobs/types.js';
@@ -9,4 +11,6 @@ export interface AppDeps {
   store: Store;
   queue: JobQueue;
   ingest: Ingest;
+  registry: ProviderRegistry;
+  summaries: SummaryControl;
 }

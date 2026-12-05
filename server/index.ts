@@ -36,7 +36,7 @@ void sweep();
 
 const ami = config.ami ? startAsteriskIngest({ ...config.ami, log: console.log }, ingest) : null;
 
-const app = createApp({ config, store, queue, ingest });
+const app = createApp({ config, store, queue, ingest, registry, summaries: scheduler });
 const server = app.listen(config.port, () => {
   console.log(`[app] listening on http://localhost:${config.port}`);
 });
