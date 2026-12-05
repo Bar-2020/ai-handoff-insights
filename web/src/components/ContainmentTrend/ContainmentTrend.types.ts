@@ -16,3 +16,15 @@ export interface ChartPoint {
   /** 0..100, null for a bucket with no calls (a gap, not a drop to zero). */
   containment: number | null;
 }
+
+export interface TrendTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: ChartPoint }>;
+}
+
+export interface EndDotProps {
+  cx?: number;
+  cy?: number;
+  index?: number;
+  value?: number | null;
+}

@@ -4,7 +4,7 @@ import { formatCount } from '../../lib/format';
 import { PRIMARY_COLOR } from '../../theme/palette';
 import { Card } from '../Card/Card';
 import styles from './ContainmentTrend.module.css';
-import type { ChartPoint, ContainmentTrendProps } from './ContainmentTrend.types';
+import type { ChartPoint, ContainmentTrendProps, EndDotProps, TrendTooltipProps } from './ContainmentTrend.types';
 
 /** Axis top: a round 10 above the highest point, so small changes stay visible. Starts at 0. */
 export function axisTicks(points: ChartPoint[]): number[] {
@@ -27,12 +27,7 @@ export function toChartPoints(trend: TrendPoint[], range: TimeRange): ChartPoint
   }));
 }
 
-interface TooltipProps {
-  active?: boolean;
-  payload?: Array<{ payload: ChartPoint }>;
-}
-
-function TrendTooltip({ active, payload }: TooltipProps) {
+function TrendTooltip({ active, payload }: TrendTooltipProps) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
   return (
@@ -48,20 +43,13 @@ function TrendTooltip({ active, payload }: TooltipProps) {
   );
 }
 
-interface DotProps {
-  cx?: number;
-  cy?: number;
-  index?: number;
-  value?: number | null;
-}
-
 export function ContainmentTrend({ trend, range, stale, className }: ContainmentTrendProps) {
   const points = toChartPoints(trend, range);
   const lastIndex = points.findLastIndex((p) => p.containment !== null);
   const ticks = axisTicks(points);
 
   // Only the latest point gets a marker and a label; the axis and tooltip carry the rest.
-  const EndDot = ({ cx, cy, index, value }: DotProps) =>
+  const EndDot = ({ cx, cy, index, value }: EndDotProps) =>
     index === lastIndex && cx !== undefined && cy !== undefined && value != null ? (
       <g key="end">
         <circle cx={cx} cy={cy} r={4} fill={PRIMARY_COLOR} stroke="var(--surface)" strokeWidth={2} />

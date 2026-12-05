@@ -11,3 +11,15 @@ export interface CallDrawerProps {
   onOpenCall: (callId: string) => void;
   onRetry: (callId: string) => void;
 }
+
+/** The list of calls behind a reason. */
+export interface CallListProps {
+  calls: CallListItem[];
+  onOpenCall: (callId: string) => void;
+}
+
+/** One call: facts, analysis, transcript and raw record. */
+export interface CallViewProps {
+  detail: CallDetail;
+  onRetry: (callId: string) => void;
+}

@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { CATEGORY_LABELS, TOPIC_LABELS } from '../../../../shared/taxonomy';
-import type { CallDetail, CallListItem } from '../../api/types';
 import { formatDateTime, formatDuration, formatPercent } from '../../lib/format';
 import { OUTCOME_LABELS, PBX_LABELS } from '../../lib/labels';
 import { CATEGORY_COLOR } from '../../theme/palette';
 import styles from './CallDrawer.module.css';
-import type { CallDrawerProps } from './CallDrawer.types';
+import type { CallDrawerProps, CallListProps, CallViewProps } from './CallDrawer.types';
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
@@ -29,7 +28,7 @@ function withQuote(text: string, quote: string | undefined) {
   );
 }
 
-function CallList({ calls, onOpenCall }: { calls: CallListItem[]; onOpenCall: (id: string) => void }) {
+function CallList({ calls, onOpenCall }: CallListProps) {
   if (calls.length === 0) return <p className={styles.muted}>No calls for this filter.</p>;
   return (
     <ul className={styles.calls}>
@@ -60,7 +59,7 @@ function CallList({ calls, onOpenCall }: { calls: CallListItem[]; onOpenCall: (i
   );
 }
 
-function CallView({ detail, onRetry }: { detail: CallDetail; onRetry: (id: string) => void }) {
+function CallView({ detail, onRetry }: CallViewProps) {
   const { call, transcript, insight, job } = detail;
   const facts: Array<[string, string]> = [
     ['PBX', `${PBX_LABELS[call.pbx]}, ${call.nativeId}`],
