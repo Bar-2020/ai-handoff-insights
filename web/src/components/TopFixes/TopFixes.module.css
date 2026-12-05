@@ -1,0 +1,98 @@
+.headline {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.fix {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.rank {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--page);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.body {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tags {
+  margin: 2px 0 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.action {
+  margin: 0 0 6px;
+}
+
+.facts {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.example {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.example blockquote {
+  margin: 0;
+  flex: 1;
+  padding: 6px 10px;
+  border-inline-start: 3px solid var(--axis);
+  background: var(--page);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--focus);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--text-secondary);
+}

@@ -4,4 +4,5 @@ import type { FailureCategory } from '../api/types';
 export type DrawerState =
   | { kind: 'closed' }
   | { kind: 'calls'; category: FailureCategory | null }
-  | { kind: 'call'; callId: string; back: FailureCategory | null | undefined };
+  /** `from` is the list the call was opened from, for the Back button. */
+  | { kind: 'call'; callId: string; from: { category: FailureCategory | null } | null };

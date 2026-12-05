@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { FailureCategory, Filters } from '../api/types';
+import { CallDrawer } from '../components/CallDrawer/CallDrawer';
+import type { CallDrawerView } from '../components/CallDrawer/CallDrawer.types';
 import { ContainmentTrend } from '../components/ContainmentTrend/ContainmentTrend';
 import { Header } from '../components/Header/Header';
 import { JobStatus } from '../components/JobStatus/JobStatus';
@@ -9,6 +11,8 @@ import { ProviderSwitcher } from '../components/ProviderSwitcher/ProviderSwitche
 import { ReasonsLeaderboard } from '../components/ReasonsLeaderboard/ReasonsLeaderboard';
 import { RefreshStatus } from '../components/RefreshStatus/RefreshStatus';
 import { ShareBar } from '../components/ShareBar/ShareBar';
+import { TopFixes } from '../components/TopFixes/TopFixes';
+import { useCall, useCalls } from '../hooks/useCalls';
 import { useInsights, useRefreshSummary } from '../hooks/useInsights';
 import { useJobs, useRetryJob } from '../hooks/useJobs';
 import { useLiveStats } from '../hooks/useLiveStats';
@@ -16,11 +20,14 @@ import { useNow } from '../hooks/useNow';
 import { useProvider, useSetProvider } from '../hooks/useProvider';
 import { POLL_MS } from '../hooks/types';
 import styles from './App.module.css';
+import type { DrawerState } from './App.types';
 
 export function App() {
   const [filters, setFilters] = useState<Filters>({ range: '7d', agent: null });
   const [expanded, setExpanded] = useState<FailureCategory | null>(null);
+  const [drawer, setDrawer] = useState<DrawerState>({ kind: 'closed' });
   const now = useNow();
+
   const insights = useInsights(filters);
   const runSummary = useRefreshSummary();
   const provider = useProvider();
@@ -28,7 +35,32 @@ export function App() {
   const stats = useLiveStats();
   const jobs = useJobs();
   const retry = useRetryJob();
+  const calls = useCalls(
+    { ...filters, category: drawer.kind === 'calls' ? drawer.category : null, limit: 100 },
+    drawer.kind === 'calls',
+  );
+  const call = useCall(drawer.kind === 'call' ? drawer.callId : null);
+
   const data = insights.data;
+  const stale = insights.isPlaceholderData;
+
+  const showCalls = (category: FailureCategory | null) => setDrawer({ kind: 'calls', category });
+  const openCall = (callId: string) =>
+    setDrawer((current) => ({ kind: 'call', callId, from: current.kind === 'calls' ? { category: current.category } : null }));
+  const closeDrawer = useCallback(() => setDrawer({ kind: 'closed' }), []);
+
+  let drawerView: CallDrawerView | null = null;
+  if (drawer.kind === 'calls') {
+    drawerView = { kind: 'calls', category: drawer.category, calls: calls.data?.calls, loading: calls.isLoading };
+  } else if (drawer.kind === 'call') {
+    drawerView = {
+      kind: 'call',
+      detail: call.data,
+      loading: call.isLoading,
+      error: call.error?.message ?? null,
+      canGoBack: drawer.from !== null,
+    };
+  }
 
   return (
     <div className={styles.page}>
@@ -49,36 +81,38 @@ export function App() {
           now={now}
         />
       </Header>
+
       <main className={styles.main}>
         {insights.isError && <p role="alert">Could not load insights: {insights.error.message}</p>}
         {data && (
-          <div className={insights.isPlaceholderData ? styles.stale : undefined}>
-            <KpiTiles
-              kpis={data.kpis}
-              previous={data.previousKpis}
-              range={data.range}
-              failedCalls={data.failedCalls}
-              analyzedCalls={data.analyzedCalls}
-            />
-          </div>
-        )}
-        {data && (
-          <div className={styles.grid}>
-            <ReasonsLeaderboard
-              reasons={data.reasons}
-              analyzedCalls={data.analyzedCalls}
-              expanded={expanded}
-              onToggle={(category) => setExpanded((current) => (current === category ? null : category))}
-              onShowCalls={() => {}}
-              onOpenCall={() => {}}
-              stale={insights.isPlaceholderData}
-              className={styles.wide}
-            />
-            <div className={`${styles.narrow} ${styles.stack}`}>
-              <ShareBar reasons={data.reasons} stale={insights.isPlaceholderData} />
-              <ContainmentTrend trend={data.trend} range={data.range} stale={insights.isPlaceholderData} />
+          <>
+            <div className={stale ? styles.stale : undefined}>
+              <KpiTiles
+                kpis={data.kpis}
+                previous={data.previousKpis}
+                range={data.range}
+                failedCalls={data.failedCalls}
+                analyzedCalls={data.analyzedCalls}
+              />
             </div>
-          </div>
+            <div className={styles.grid}>
+              <ReasonsLeaderboard
+                reasons={data.reasons}
+                analyzedCalls={data.analyzedCalls}
+                expanded={expanded}
+                onToggle={(category) => setExpanded((current) => (current === category ? null : category))}
+                onShowCalls={showCalls}
+                onOpenCall={openCall}
+                stale={stale}
+                className={styles.wide}
+              />
+              <div className={`${styles.narrow} ${styles.stack}`}>
+                <ShareBar reasons={data.reasons} stale={stale} />
+                <ContainmentTrend trend={data.trend} range={data.range} stale={stale} />
+              </div>
+              <TopFixes summary={data.summary} now={now} onOpenCall={openCall} stale={stale} className={styles.wide} />
+            </div>
+          </>
         )}
         <div className={styles.grid}>
           <LiveIngest stats={stats.data} className={styles.wide} />
@@ -86,11 +120,21 @@ export function App() {
             jobs={jobs.data}
             onRetry={(callId) => retry.mutate(callId)}
             retrying={retry.isPending ? (retry.variables ?? null) : null}
-            onOpenCall={() => {}}
+            onOpenCall={openCall}
             className={styles.narrow}
           />
         </div>
       </main>
+
+      {drawerView && drawer.kind !== 'closed' && (
+        <CallDrawer
+          view={drawerView}
+          onClose={closeDrawer}
+          onBack={() => drawer.kind === 'call' && drawer.from && showCalls(drawer.from.category)}
+          onOpenCall={openCall}
+          onRetry={(callId) => retry.mutate(callId)}
+        />
+      )}
     </div>
   );
 }

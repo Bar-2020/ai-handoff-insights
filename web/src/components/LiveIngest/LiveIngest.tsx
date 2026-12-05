@@ -1,18 +1,12 @@
 import { useState } from 'react';
 import { CALL_OUTCOMES } from '../../../../shared/taxonomy';
-import type { CallOutcome, LiveMinute } from '../../api/types';
+import type { LiveMinute } from '../../api/types';
 import { formatCount } from '../../lib/format';
+import { OUTCOME_LABELS } from '../../lib/labels';
 import { PRIMARY_COLOR } from '../../theme/palette';
 import { Card } from '../Card/Card';
 import styles from './LiveIngest.module.css';
 import type { LiveIngestProps } from './LiveIngest.types';
-
-const OUTCOME_LABELS: Record<CallOutcome, string> = {
-  resolved: 'AI finished',
-  handoff_answered: 'Handoff, answered',
-  handoff_abandoned: 'Handoff, caller left the queue',
-  abandoned_ai: 'Hung up on the AI',
-};
 
 const total = (minute: LiveMinute) => CALL_OUTCOMES.reduce((sum, outcome) => sum + minute.counts[outcome], 0);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

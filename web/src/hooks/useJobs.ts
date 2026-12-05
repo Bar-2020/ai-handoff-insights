@@ -10,6 +10,9 @@ export function useRetryJob() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: api.retryJob,
-    onSettled: () => client.invalidateQueries({ queryKey: ['jobs'] }),
+    onSettled: async () => {
+      await client.invalidateQueries({ queryKey: ['jobs'] });
+      await client.invalidateQueries({ queryKey: ['call'] });
+    },
   });
 }
