@@ -9,3 +9,34 @@
   max-width: 1440px;
   margin: 0 auto;
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.wide {
+  grid-column: span 7;
+}
+
+.narrow {
+  grid-column: span 5;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1000px) {
+  .wide,
+  .narrow {
+    grid-column: 1 / -1;
+  }
+}
+
+.stale {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}

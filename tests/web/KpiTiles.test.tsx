@@ -1,0 +1,24 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { KpiTiles, buildTiles } from '../../web/src/components/KpiTiles/KpiTiles';
+
+afterEach(cleanup);
+
+const kpis = { totalCalls: 1000, containmentRate: 0.25, handoffsPer100: 60, humanMinutes: 900, forcedShare: 0.8 };
+const previous = { totalCalls: 900, containmentRate: 0.2, handoffsPer100: 50, humanMinutes: 900, forcedShare: 0.8 };
+
+describe('KpiTiles', () => {
+  it('marks a rising containment rate as good and rising handoffs as bad', () => {
+    const tiles = buildTiles({ kpis, previous, range: '7d', failedCalls: 750, analyzedCalls: 740 });
+    expect(tiles[0]).toMatchObject({ value: '25.0%', delta: '+5.0 pts', direction: 'up', upIsGood: true });
+    expect(tiles[1]).toMatchObject({ delta: '+20%', direction: 'up', upIsGood: false });
+    expect(tiles[2]).toMatchObject({ direction: 'flat' });
+    expect(tiles[3]?.note).toBe('740 of 750 failed calls analyzed');
+  });
+
+  it('says so when there is no earlier period', () => {
+    render(<KpiTiles kpis={kpis} previous={{ ...previous, totalCalls: 0 }} range="24h" failedCalls={1} analyzedCalls={1} />);
+    expect(screen.getAllByText('No earlier data')).toHaveLength(4);
+  });
+});
