@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FailureCategory, Filters } from '../api/types';
+import { ContainmentTrend } from '../components/ContainmentTrend/ContainmentTrend';
 import { Header } from '../components/Header/Header';
 import { JobStatus } from '../components/JobStatus/JobStatus';
 import { KpiTiles } from '../components/KpiTiles/KpiTiles';
@@ -75,6 +76,7 @@ export function App() {
             />
             <div className={`${styles.narrow} ${styles.stack}`}>
               <ShareBar reasons={data.reasons} stale={insights.isPlaceholderData} />
+              <ContainmentTrend trend={data.trend} range={data.range} stale={insights.isPlaceholderData} />
             </div>
           </div>
         )}
