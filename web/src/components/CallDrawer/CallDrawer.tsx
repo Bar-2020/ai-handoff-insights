@@ -9,15 +9,22 @@ import type { CallDrawerProps } from './CallDrawer.types';
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
-/** Marks the evidence quote inside the turn it came from. */
+/** The server accepts a quote that matches ignoring case and runs of whitespace, so the highlight does too. */
+function quotePattern(quote: string): RegExp {
+  const words = quote.trim().split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(words.join('\\s+'), 'iu');
+}
+
+/** Marks the evidence quote inside the turn it came from, keeping the turn's own text. */
 function withQuote(text: string, quote: string | undefined) {
-  const at = quote ? text.indexOf(quote) : -1;
-  if (!quote || at < 0) return text;
+  const match = quote?.trim() ? quotePattern(quote).exec(text) : null;
+  if (!match) return text;
+  const end = match.index + match[0].length;
   return (
     <>
-      {text.slice(0, at)}
-      <mark className={styles.mark}>{quote}</mark>
-      {text.slice(at + quote.length)}
+      {text.slice(0, match.index)}
+      <mark className={styles.mark}>{match[0]}</mark>
+      {text.slice(end)}
     </>
   );
 }

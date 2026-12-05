@@ -67,6 +67,15 @@ describe('CallDrawer', () => {
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   });
 
+  it('marks a quote that differs from the turn only in case and spacing', () => {
+    const turns = [...detail.transcript!.turns];
+    turns[2] = { ...turns[2]!, text: "Sorry, I don't have  the NEW prices. Transferring you." };
+    const insight = { ...detail.insight!, evidenceQuote: "i don't have the new prices" };
+    const english = { ...detail, transcript: { ...detail.transcript!, turns }, insight };
+    render(<CallDrawer view={{ kind: 'call', detail: english, loading: false, error: null, canGoBack: false }} onClose={noop} onBack={noop} onOpenCall={noop} onRetry={noop} />);
+    expect(screen.getAllByRole('listitem')[2]!.querySelector('mark')?.textContent).toBe("I don't have  the NEW prices");
+  });
+
   it('offers a retry for a call whose analysis failed', () => {
     const onRetry = vi.fn();
     const failed: CallDetail = { ...detail, insight: null, job: { ...detail.job!, status: 'failed', attempts: 3, error: 'timeout' } };
