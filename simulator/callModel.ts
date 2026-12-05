@@ -98,6 +98,21 @@ export function createSimCall({ pbx, rng, startedAt, weightOf = (t) => t.weight 
   };
 }
 
+/** Moves every timestamp so the call ends at `endSec`. Used for live calls that "just ended". */
+export function endingAt(call: SimCall, endSec: number): SimCall {
+  const shift = endSec - call.endedAt;
+  const move = (value: number | null) => (value === null ? null : value + shift);
+  return {
+    ...call,
+    startedAt: call.startedAt + shift,
+    answeredAt: call.answeredAt + shift,
+    aiEndedAt: call.aiEndedAt + shift,
+    queueJoinedAt: move(call.queueJoinedAt),
+    agentAnsweredAt: move(call.agentAnsweredAt),
+    endedAt: endSec,
+  };
+}
+
 /**
  * Start times for past calls: more calls during the day than at night.
  * Returns epoch seconds, oldest first.
