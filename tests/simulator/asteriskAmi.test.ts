@@ -40,6 +40,7 @@ describe('Asterisk simulator over AMI', () => {
     for (const sim of sims) {
       const call = calls.get(`asterisk:${sim.nativeId}`)!;
       expect(call.outcome).toBe(sim.outcome);
+      expect(call.agentId).toBe(sim.aiAgent.id);
       expect(call.aiSec).toBe(sim.aiEndedAt - sim.answeredAt);
       if (sim.agentAnsweredAt !== null) expect(call.humanTalkSec).toBe(sim.endedAt - sim.agentAnsweredAt);
     }

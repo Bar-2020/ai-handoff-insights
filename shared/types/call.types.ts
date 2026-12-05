@@ -30,6 +30,8 @@ export interface CallRecord {
   queueWaitSec: number;
   /** Seconds a human agent spent on the call. */
   humanTalkSec: number;
+  /** Which AI agent handled the call, as tagged on the channel. Null if the PBX did not say. */
+  agentId: string | null;
   /** Source fields as received (phone numbers masked), shown in the drill-down. */
   raw: Record<string, string>;
 }
@@ -48,6 +50,10 @@ export interface Transcript {
   pbx: Pbx;
   nativeId: string;
   language: Language;
+  /** The AI agent profile that talked to the caller, e.g. "residential". */
+  agentId: string;
+  /** The model behind that agent, e.g. a small fast model or a large one. */
+  agentModel: string;
   botVersion: string;
   turns: TranscriptTurn[];
 }

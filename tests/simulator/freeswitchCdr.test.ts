@@ -16,6 +16,7 @@ describe('FreeSWITCH simulator output', () => {
         const call = result.value;
         expect(call.nativeId).toBe(sim.nativeId);
         expect(call.outcome).toBe(sim.outcome);
+        expect(call.agentId).toBe(sim.aiAgent.id);
         expect(call.aiSec).toBe(sim.aiEndedAt - sim.answeredAt);
         expect(call.startedAt).toBe(new Date(sim.startedAt * 1000).toISOString());
       }

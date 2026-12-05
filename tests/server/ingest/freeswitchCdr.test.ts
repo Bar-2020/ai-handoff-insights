@@ -42,6 +42,7 @@ describe('mapFreeswitchCdr', () => {
       aiSec: 51,
       queueWaitSec: 18,
       humanTalkSec: 145,
+      agentId: 'residential',
     });
   });
 

@@ -51,7 +51,7 @@ const int = (value: string | undefined) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-/** UserField is set by the AI agent through ARI, e.g. "ai_outcome=handoff;bot=v12". */
+/** UserField is set by the AI agent through ARI, e.g. "ai_outcome=handoff;agent=residential;bot=v12". */
 function parseUserField(value: string | undefined): Record<string, string> {
   const fields: Record<string, string> = {};
   for (const pair of (value ?? '').split(';')) {
@@ -170,6 +170,7 @@ function buildRecord(uniqueId: string, cdr: AmiMessage, queue: QueueState): Call
     aiSec: Math.max(0, billable - queueWaitSec - humanTalkSec),
     queueWaitSec,
     humanTalkSec,
+    agentId: userField.agent || null,
     raw,
   };
 }

@@ -1,11 +1,12 @@
-import { between, type Rng } from '../shared/scenarios/random.js';
+import { AI_AGENTS, type AiAgentProfile } from '../shared/scenarios/agents.js';
+import { between, pickWeighted, type Rng } from '../shared/scenarios/random.js';
 import { generateScenario } from '../shared/scenarios/scenarios.js';
 import type { ScenarioTemplate } from '../shared/scenarios/types.js';
 import type { CallOutcome, Pbx } from '../shared/types/call.types.js';
 import type { SimCall, SimTurn } from './types.js';
 
 export const BOT_VERSION = 'netline-bot-2026.11';
-const AGENTS = ['1001', '1002', '1003', '1004', '1005', '1006'];
+const HUMAN_AGENTS = ['1001', '1002', '1003', '1004', '1005', '1006'];
 const HUMAN_ANSWER_RATE = 0.8;
 
 /** Random hex built from the seeded generator, so runs are repeatable. */
@@ -44,8 +45,14 @@ export interface CreateCallOptions {
   weightOf?: (template: ScenarioTemplate) => number;
 }
 
-export function createSimCall({ pbx, rng, startedAt, weightOf }: CreateCallOptions): SimCall {
-  const scenario = generateScenario(rng, weightOf);
+/** The agent's own weak spots on top of the base (or time-shifted) weights. */
+function agentWeights(agent: AiAgentProfile, base: (template: ScenarioTemplate) => number) {
+  return (template: ScenarioTemplate) => base(template) * (agent.weightFactor[template.category ?? 'resolved'] ?? 1);
+}
+
+export function createSimCall({ pbx, rng, startedAt, weightOf = (t) => t.weight }: CreateCallOptions): SimCall {
+  const aiAgent = pickWeighted(rng, AI_AGENTS, (a) => a.trafficShare);
+  const scenario = generateScenario(rng, agentWeights(aiAgent, weightOf));
   const turns = timeTurns(scenario.turns, rng);
   const answeredAt = startedAt + between(rng, 0, 2);
   const lastTurn = turns[turns.length - 1]?.atSec ?? 0;
@@ -54,14 +61,14 @@ export function createSimCall({ pbx, rng, startedAt, weightOf }: CreateCallOptio
   let outcome: CallOutcome = scenario.ending === 'resolved' ? 'resolved' : 'abandoned_ai';
   let queueJoinedAt: number | null = null;
   let agentAnsweredAt: number | null = null;
-  let agent: string | null = null;
+  let humanAgent: string | null = null;
   let endedAt = aiEndedAt;
 
   if (scenario.ending === 'handoff') {
     queueJoinedAt = aiEndedAt;
     if (rng() < HUMAN_ANSWER_RATE) {
       outcome = 'handoff_answered';
-      agent = AGENTS[between(rng, 0, AGENTS.length - 1)] ?? null;
+      humanAgent = HUMAN_AGENTS[between(rng, 0, HUMAN_AGENTS.length - 1)] ?? null;
       agentAnsweredAt = queueJoinedAt + between(rng, 8, 150);
       endedAt = agentAnsweredAt + between(rng, 60, 540);
     } else {
@@ -79,8 +86,9 @@ export function createSimCall({ pbx, rng, startedAt, weightOf }: CreateCallOptio
     outcome,
     turns,
     botVersion: BOT_VERSION,
+    aiAgent,
     queue: 'support',
-    agent,
+    humanAgent,
     startedAt,
     answeredAt,
     aiEndedAt,

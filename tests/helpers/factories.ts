@@ -13,6 +13,7 @@ export function makeCall(overrides: Partial<CallRecord> = {}): CallRecord {
     aiSec: 40,
     queueWaitSec: 20,
     humanTalkSec: 120,
+    agentId: 'residential',
     raw: {},
     ...overrides,
   };
@@ -26,6 +27,8 @@ export function makeTranscript(overrides: Partial<Transcript> = {}): Transcript 
     pbx,
     nativeId,
     language: 'en',
+    agentId: 'residential',
+    agentModel: 'small-fast-v2',
     botVersion: 'v1',
     turns: [
       { index: 0, speaker: 'bot', text: 'Hi, how can I help?', atSec: 0 },

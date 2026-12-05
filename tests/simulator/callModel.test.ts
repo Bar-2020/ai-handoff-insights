@@ -44,3 +44,18 @@ describe('backfillStartTimes', () => {
     expect([...times].sort((a, b) => a - b)).toEqual(times);
   });
 });
+
+describe('AI agent profiles', () => {
+  it('gives each agent its own weak spots', () => {
+    const rng = createRng(8);
+    const misunderstood: Record<string, number> = { residential: 0, business: 0 };
+    const total: Record<string, number> = { residential: 0, business: 0 };
+    for (let i = 0; i < 6000; i++) {
+      const call = createSimCall({ pbx: 'freeswitch', rng, startedAt: NOW });
+      total[call.aiAgent.id]! += 1;
+      if (call.scenario.label?.category === 'misunderstanding') misunderstood[call.aiAgent.id]! += 1;
+    }
+    expect(total.residential! / 6000).toBeCloseTo(0.7, 1);
+    expect(misunderstood.residential! / total.residential!).toBeGreaterThan(3 * (misunderstood.business! / total.business!));
+  });
+});

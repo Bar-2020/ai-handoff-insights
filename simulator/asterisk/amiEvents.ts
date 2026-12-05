@@ -15,7 +15,7 @@ function aiOutcome(call: SimCall): string {
  */
 export function buildAmiEvents(call: SimCall): AmiMessage[] {
   const callerChannel = `PJSIP/trunk-${call.nativeId.split('.')[1]?.padStart(8, '0') ?? '00000000'}`;
-  const agentChannel = call.agent ? `PJSIP/agent${call.agent}-${call.nativeId.split('.')[1] ?? '0'}` : '';
+  const agentChannel = call.humanAgent ? `PJSIP/agent${call.humanAgent}-${call.nativeId.split('.')[1] ?? '0'}` : '';
   const channelFields = {
     Channel: callerChannel,
     CallerIDNum: call.callerNumber,
@@ -36,12 +36,12 @@ export function buildAmiEvents(call: SimCall): AmiMessage[] {
       Position: '1',
       Count: '1',
     });
-    if (call.agentAnsweredAt !== null && call.agent) {
+    if (call.agentAnsweredAt !== null && call.humanAgent) {
       const agentFields = {
         DestChannel: agentChannel,
         Queue: call.queue,
-        MemberName: `Agent ${call.agent}`,
-        Interface: `PJSIP/agent${call.agent}`,
+        MemberName: `Agent ${call.humanAgent}`,
+        Interface: `PJSIP/agent${call.humanAgent}`,
         HoldTime: String(call.agentAnsweredAt - call.queueJoinedAt),
       };
       events.push({ Event: 'AgentConnect', Privilege: 'agent,all', ...channelFields, ...agentFields, RingTime: '3' });
@@ -87,7 +87,7 @@ export function buildAmiEvents(call: SimCall): AmiMessage[] {
     Disposition: 'ANSWERED',
     AMAFlags: 'DOCUMENTATION',
     UniqueID: call.nativeId,
-    UserField: `ai_outcome=${aiOutcome(call)};bot=${call.botVersion}`,
+    UserField: `ai_outcome=${aiOutcome(call)};agent=${call.aiAgent.id};bot=${call.botVersion}`,
   });
 
   return events;

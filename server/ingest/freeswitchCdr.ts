@@ -67,6 +67,7 @@ const RAW_FIELDS = [
   'hangup_cause',
   'sip_hangup_disposition',
   'ai_outcome',
+  'ai_agent',
   'ai_bot_version',
   'cc_queue',
   'cc_agent',
@@ -126,6 +127,7 @@ export function mapFreeswitchCdr(cdr: FreeswitchCdr): MapResult<CallRecord> {
       aiSec: span(answer, queueJoined ?? end),
       queueWaitSec: queueJoined !== null ? span(queueJoined, agentAnswered ?? queueLeft) : 0,
       humanTalkSec: agentAnswered !== null ? span(agentAnswered, queueLeft) : 0,
+      agentId: vars.ai_agent || null,
       raw,
     },
   };

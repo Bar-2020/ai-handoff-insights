@@ -24,6 +24,7 @@ describe('AsteriskCallTracker', () => {
       aiSec: 51,
       queueWaitSec: 25,
       humanTalkSec: 132,
+      agentId: 'business',
     });
   });
 

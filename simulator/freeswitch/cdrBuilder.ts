@@ -31,6 +31,7 @@ export function buildFreeswitchCdr(call: SimCall): Record<string, unknown> {
     sip_from_user: call.callerNumber,
     ai_bot_version: call.botVersion,
     ai_outcome: aiOutcome(call),
+    ai_agent: call.aiAgent.id,
     start_stamp: stamp(call.startedAt),
     answer_stamp: stamp(call.answeredAt),
     end_stamp: stamp(call.endedAt),
@@ -57,9 +58,9 @@ export function buildFreeswitchCdr(call: SimCall): Record<string, unknown> {
       cc_member_session_uuid: call.nativeId,
       cc_queue_joined_epoch: String(call.queueJoinedAt),
     });
-    if (call.agentAnsweredAt !== null && call.agent) {
+    if (call.agentAnsweredAt !== null && call.humanAgent) {
       Object.assign(variables, {
-        cc_agent: `${call.agent}@default`,
+        cc_agent: `${call.humanAgent}@default`,
         cc_queue_answered_epoch: String(call.agentAnsweredAt),
         cc_queue_terminated_epoch: String(call.endedAt),
         cc_cause: 'Terminated',

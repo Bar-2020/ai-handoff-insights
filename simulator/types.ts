@@ -1,3 +1,4 @@
+import type { AiAgentProfile } from '../shared/scenarios/agents.js';
 import type { GeneratedScenario } from '../shared/scenarios/types.js';
 import type { CallOutcome, Pbx } from '../shared/types/call.types.js';
 
@@ -18,8 +19,11 @@ export interface SimCall {
   outcome: CallOutcome;
   turns: SimTurn[];
   botVersion: string;
+  /** The AI agent profile that answered. */
+  aiAgent: AiAgentProfile;
   queue: string;
-  agent: string | null;
+  /** Extension of the human agent who answered after the handoff. */
+  humanAgent: string | null;
   startedAt: number;
   answeredAt: number;
   /** When the AI's part ended: goodbye, transfer to the queue, or the caller hanging up. */

@@ -7,6 +7,8 @@ export const transcriptPayloadSchema = z.object({
   /** FreeSWITCH channel uuid or Asterisk UniqueID. */
   callId: z.string().min(1).max(128),
   language: z.enum(['he', 'en', 'ar']),
+  agentId: z.string().min(1).max(64).default('unknown'),
+  agentModel: z.string().max(128).default('unknown'),
   botVersion: z.string().max(64).default('unknown'),
   turns: z
     .array(
@@ -28,6 +30,8 @@ export function toTranscript(payload: TranscriptPayload): Transcript {
     pbx: payload.pbx,
     nativeId: payload.callId,
     language: payload.language,
+    agentId: payload.agentId,
+    agentModel: payload.agentModel,
     botVersion: payload.botVersion,
     turns: payload.turns.map((turn, index) => ({ index, ...turn })),
   };

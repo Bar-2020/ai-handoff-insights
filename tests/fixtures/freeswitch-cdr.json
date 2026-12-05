@@ -19,6 +19,7 @@
     "sip_hangup_disposition": "recv_bye",
     "ai_bot_version": "netline-bot-2026.11",
     "ai_outcome": "handoff",
+    "ai_agent": "residential",
     "current_application": "callcenter",
     "cc_queue": "support@default",
     "cc_member_uuid": "0d7c5e7e-4b0b-4a90-8b53-7a3a0a3f5d21",

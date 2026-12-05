@@ -66,5 +66,5 @@ BillableSeconds: 208
 Disposition: ANSWERED
 AMAFlags: DOCUMENTATION
 UniqueID: 1764936000.42
-UserField: ai_outcome=handoff;bot=netline-bot-2026.11
+UserField: ai_outcome=handoff;agent=business;bot=netline-bot-2026.11
 
