@@ -67,7 +67,8 @@ async function runFreeswitch(): Promise<void> {
   if (backlog.length) log(`backfilling ${backlog.length} calls over ${options.backfillDays} days`);
   await inBatches(backlog, 10, (call) => report(call, deliver));
   log(`backfill done (${sent} sent, ${failed} failed). Live: ${options.callsPerMinute} calls/min`);
-  setInterval(() => void report(liveCall(), deliver), 60_000 / options.callsPerMinute);
+  // --rate=0 means no live calls; 60_000 / 0 would make setInterval fire every 1 ms.
+  if (options.callsPerMinute > 0) setInterval(() => void report(liveCall(), deliver), 60_000 / options.callsPerMinute);
 }
 
 async function runAsterisk(): Promise<void> {
@@ -91,6 +92,7 @@ async function runAsterisk(): Promise<void> {
   const port = await server.listen(options.amiPort);
   log(`AMI listening on :${port}. Live: ${options.callsPerMinute} calls/min`);
   await waitForApp();
+  if (options.callsPerMinute <= 0) return;
   setInterval(() => {
     if (server.clientCount === 0) log('no AMI client connected; this call is lost, as with real AMI');
     void report(liveCall(), publish);
