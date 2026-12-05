@@ -16,6 +16,8 @@ describe('KpiTiles', () => {
     expect(tiles[2]).toMatchObject({ direction: 'flat' });
     expect(buildTiles({ kpis, previous: { ...previous, forcedShare: 0.8002 }, range: '7d', failedCalls: 1, analyzedCalls: 1 })[3]?.direction).toBe('flat');
     expect(tiles[3]?.note).toBe('740 of 750 failed calls analyzed');
+    // The value is agent talk time only, so the note must not promise queue wait as well.
+    expect(tiles[2]?.note).toBe('Human agent talk time after the handoff');
   });
 
   it('says so when there is no earlier period', () => {

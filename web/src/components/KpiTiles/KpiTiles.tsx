@@ -35,7 +35,7 @@ export function buildTiles({ kpis, previous, failedCalls, analyzedCalls }: KpiTi
       delta: hasPrevious ? formatChange(kpis.humanMinutes, previous.humanMinutes) : null,
       direction: direction(kpis.humanMinutes, previous.humanMinutes, Math.abs(previous.humanMinutes) * 0.005),
       upIsGood: false,
-      note: 'Queue wait plus agent talk time',
+      note: 'Human agent talk time after the handoff',
     },
     {
       label: 'Avoidable handoffs',
