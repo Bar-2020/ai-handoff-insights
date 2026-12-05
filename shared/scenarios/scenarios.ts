@@ -46,8 +46,12 @@ export function buildScenario(template: ScenarioTemplate, language: Language, rn
   };
 }
 
-export function generateScenario(rng: Rng): GeneratedScenario {
-  const template = pickWeighted(rng, SCENARIO_TEMPLATES, (t) => t.weight);
+/** Picks a template by weight. `weightOf` lets callers shift the mix, e.g. for a spike in one issue. */
+export function generateScenario(
+  rng: Rng,
+  weightOf: (template: ScenarioTemplate) => number = (t) => t.weight,
+): GeneratedScenario {
+  const template = pickWeighted(rng, SCENARIO_TEMPLATES, weightOf);
   const language = pickWeighted(rng, LANGUAGES, (l) => LANGUAGE_WEIGHTS[l]);
   return buildScenario(template, language, rng);
 }
