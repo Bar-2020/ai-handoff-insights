@@ -1,3 +1,5 @@
+import { startAnalysisWorker } from '../worker/jobRunner.js';
+import { ProviderRegistry, buildProviders } from './analysis/providers/registry.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { startAsteriskIngest } from './ingest/asteriskIngest.js';
@@ -10,6 +12,10 @@ const store = new MemoryStore();
 await store.init();
 const queue = new MemoryQueue();
 const ingest = new Ingest(store, queue);
+const registry = new ProviderRegistry(buildProviders(config), store, config.defaultProvider);
+
+// With the in-memory store there is no shared database, so the worker runs inside the app.
+startAnalysisWorker({ queue, store, registry, concurrency: 4, log: (m) => console.log(`[worker] ${m}`) });
 
 if (config.ami) startAsteriskIngest({ ...config.ami, log: console.log }, ingest);
 
