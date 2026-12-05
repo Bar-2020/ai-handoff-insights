@@ -1,5 +1,5 @@
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
-import type { CallInsight } from '../../shared/types/insight.types.js';
+import type { CallInsight, Summary } from '../../shared/types/insight.types.js';
 
 export interface UpsertResult {
   /** True when this id was seen for the first time. */
@@ -29,13 +29,23 @@ export interface InsightStore {
   insightsBetween(from: Date, to: Date): Promise<CallInsight[]>;
 }
 
+/** A summary plus the fingerprint of the input it was written from. */
+export interface StoredSummary extends Summary {
+  signature: string;
+}
+
+export interface SummaryStore {
+  getSummary(key: string): Promise<StoredSummary | null>;
+  saveSummary(key: string, summary: StoredSummary): Promise<void>;
+}
+
 /** Small key/value settings, e.g. the active AI provider. */
 export interface SettingsStore {
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
 }
 
-export interface Store extends CallStore, InsightStore, SettingsStore {
+export interface Store extends CallStore, InsightStore, SummaryStore, SettingsStore {
   init(): Promise<void>;
   close(): Promise<void>;
 }

@@ -64,6 +64,8 @@ export interface FixSuggestion {
 /** The "top fixes" text, refreshed on a schedule. */
 export interface Summary {
   range: TimeRange;
+  /** Agent the summary is about, or null for all agents. */
+  agent: string | null;
   generatedAt: string;
   source: SummarySource;
   provider: string;

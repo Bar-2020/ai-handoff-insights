@@ -1,12 +1,13 @@
 import type { CallRecord, Transcript } from '../../shared/types/call.types.js';
 import type { CallInsight } from '../../shared/types/insight.types.js';
-import type { Store, UpsertResult } from './types.js';
+import type { Store, StoredSummary, UpsertResult } from './types.js';
 
 /** In-process store for tests and `npm run dev`. Same behavior as the Postgres store. */
 export class MemoryStore implements Store {
   private readonly calls = new Map<string, CallRecord>();
   private readonly transcripts = new Map<string, Transcript>();
   private readonly insights = new Map<string, CallInsight>();
+  private readonly summaries = new Map<string, StoredSummary>();
   private readonly settings = new Map<string, string>();
 
   async init(): Promise<void> {}
@@ -66,6 +67,15 @@ export class MemoryStore implements Store {
       .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
       .slice(0, limit)
       .map((call) => call.callId);
+  }
+
+  async getSummary(key: string): Promise<StoredSummary | null> {
+    const summary = this.summaries.get(key);
+    return summary ? structuredClone(summary) : null;
+  }
+
+  async saveSummary(key: string, summary: StoredSummary): Promise<void> {
+    this.summaries.set(key, structuredClone(summary));
   }
 
   async getSetting(key: string): Promise<string | null> {
