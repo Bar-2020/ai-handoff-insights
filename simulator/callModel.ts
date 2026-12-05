@@ -1,9 +1,9 @@
-import { AI_AGENTS, type AiAgentProfile } from '../shared/scenarios/agents.js';
-import { between, pickWeighted, type Rng } from '../shared/scenarios/random.js';
+import { AI_AGENTS } from '../shared/scenarios/agents.js';
+import { between, pickWeighted } from '../shared/scenarios/random.js';
 import { generateScenario } from '../shared/scenarios/scenarios.js';
-import type { ScenarioTemplate } from '../shared/scenarios/types.js';
+import type { AiAgentProfile, Rng, ScenarioTemplate } from '../shared/scenarios/types.js';
 import type { CallOutcome, Pbx } from '../shared/types/call.types.js';
-import type { SimCall, SimTurn } from './types.js';
+import type { CreateCallOptions, SimCall, SimTurn } from './types.js';
 
 export const BOT_VERSION = 'netline-bot-2026.11';
 const HUMAN_AGENTS = ['1001', '1002', '1003', '1004', '1005', '1006'];
@@ -35,14 +35,6 @@ function timeTurns(turns: Array<{ speaker: SimTurn['speaker']; text: string }>, 
     if (index > 0) at += 1 + Math.round(turn.text.length / 14) + between(rng, 0, 3);
     return { ...turn, atSec: at };
   });
-}
-
-export interface CreateCallOptions {
-  pbx: Pbx;
-  rng: Rng;
-  /** Epoch seconds. */
-  startedAt: number;
-  weightOf?: (template: ScenarioTemplate) => number;
 }
 
 /** The agent's own weak spots on top of the base (or time-shifted) weights. */

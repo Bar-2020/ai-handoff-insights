@@ -1,10 +1,5 @@
 import { postWithRetry } from './http.js';
-import type { SimCall } from './types.js';
-
-export interface TranscriptSenderOptions {
-  url: string;
-  token: string;
-}
+import type { SimCall, TranscriptSenderOptions } from './types.js';
 
 /** The payload the AI agent service sends when its part of a call ends. */
 export function buildTranscriptPayload(call: SimCall) {

@@ -1,10 +1,4 @@
-export interface PostOptions {
-  headers: Record<string, string>;
-  body: string;
-  /** Extra attempts after the first, like mod_json_cdr's `retries` setting. */
-  retries?: number;
-  delayMs?: number;
-}
+import type { PostOptions } from './types.js';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

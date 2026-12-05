@@ -38,3 +38,20 @@ export interface GeneratedScenario {
   turns: Array<{ speaker: Speaker; text: string }>;
   label: ScenarioLabel | null;
 }
+
+export type Rng = () => number;
+
+/**
+ * AI agent profiles in the synthetic data. A contact center often runs more
+ * than one: a small, cheap model for high-volume home customers and a larger
+ * model for business customers. Each has its own weak spots.
+ */
+export interface AiAgentProfile {
+  id: string;
+  model: string;
+  audience: string;
+  /** Share of all calls this agent answers. */
+  trafficShare: number;
+  /** Multiplies scenario weights, so each agent fails in its own way. */
+  weightFactor: Partial<Record<FailureCategory | 'resolved', number>>;
+}

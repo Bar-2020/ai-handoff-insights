@@ -1,4 +1,4 @@
-export type Rng = () => number;
+import type { Rng } from './types.js';
 
 /** Small seeded generator (mulberry32) so runs are repeatable. */
 export function createRng(seed: number): Rng {

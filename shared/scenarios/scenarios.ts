@@ -1,7 +1,7 @@
 import type { Language } from '../types/call.types.js';
-import { between, pickOne, pickWeighted, type Rng } from './random.js';
+import { between, pickOne, pickWeighted } from './random.js';
 import { FILLERS, SCENARIO_TEMPLATES } from './templates.js';
-import type { GeneratedScenario, ScenarioTemplate } from './types.js';
+import type { GeneratedScenario, Rng, ScenarioTemplate } from './types.js';
 
 /** Expected caller mix for an Israeli contact center. */
 export const LANGUAGE_WEIGHTS: Record<Language, number> = { he: 0.6, en: 0.3, ar: 0.1 };

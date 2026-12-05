@@ -1,4 +1,4 @@
-import type { SimCall } from '../types.js';
+import type { EncodedCdr, SimCall } from '../types.js';
 
 const stamp = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 19).replace('T', ' ');
 const micro = (sec: number) => `${sec}000000`;
@@ -100,11 +100,6 @@ export function buildFreeswitchCdr(call: SimCall): Record<string, unknown> {
       },
     ],
   };
-}
-
-export interface EncodedCdr {
-  body: string;
-  contentType: string;
 }
 
 /**

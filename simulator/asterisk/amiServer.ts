@@ -1,21 +1,7 @@
-import { createServer, type AddressInfo, type Server, type Socket } from 'node:net';
+import { type AddressInfo, createServer, type Server, type Socket } from 'node:net';
 import { AmiFramer, formatAmiMessage } from '../../shared/ami/protocol.js';
 import type { AmiMessage } from '../../shared/ami/types.js';
-
-export interface AmiServerOptions {
-  username: string;
-  secret: string;
-  /** Called after each successful login, e.g. to replay a backlog. */
-  onLogin?: () => void;
-  log?: (message: string) => void;
-}
-
-interface Session {
-  socket: Socket;
-  loggedIn: boolean;
-  /** Event classes this session asked for. "on" means all. */
-  classes: Set<string>;
-}
+import type { AmiServerOptions, AmiSession } from '../types.js';
 
 /** Event class from the Privilege header: "cdr,all" -> "cdr". */
 const classOf = (event: AmiMessage) => (event.Privilege ?? '').split(',')[0] ?? '';
@@ -26,7 +12,7 @@ const classOf = (event: AmiMessage) => (event.Privilege ?? '').split(',')[0] ?? 
  */
 export class AmiServer {
   private readonly server: Server;
-  private readonly sessions = new Set<Session>();
+  private readonly sessions = new Set<AmiSession>();
 
   constructor(private readonly options: AmiServerOptions) {
     this.server = createServer((socket) => this.accept(socket));
@@ -57,7 +43,7 @@ export class AmiServer {
   }
 
   private accept(socket: Socket): void {
-    const session: Session = { socket, loggedIn: false, classes: new Set() };
+    const session: AmiSession = { socket, loggedIn: false, classes: new Set() };
     this.sessions.add(session);
     socket.setEncoding('utf8');
     socket.write('Asterisk Call Manager/9.0.0\r\n');
@@ -69,11 +55,11 @@ export class AmiServer {
     socket.on('close', () => this.sessions.delete(session));
   }
 
-  private reply(session: Session, message: AmiMessage, request: AmiMessage): void {
+  private reply(session: AmiSession, message: AmiMessage, request: AmiMessage): void {
     session.socket.write(formatAmiMessage(request.ActionID ? { ...message, ActionID: request.ActionID } : message));
   }
 
-  private handle(session: Session, request: AmiMessage): void {
+  private handle(session: AmiSession, request: AmiMessage): void {
     const action = (request.Action ?? '').toLowerCase();
     if (action === 'login') {
       const ok = request.Username === this.options.username && request.Secret === this.options.secret;

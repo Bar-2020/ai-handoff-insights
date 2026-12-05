@@ -1,19 +1,4 @@
-import type { FailureCategory } from '../types/insight.types.js';
-
-/**
- * AI agent profiles in the synthetic data. A contact center often runs more
- * than one: a small, cheap model for high-volume home customers and a larger
- * model for business customers. Each has its own weak spots.
- */
-export interface AiAgentProfile {
-  id: string;
-  model: string;
-  audience: string;
-  /** Share of all calls this agent answers. */
-  trafficShare: number;
-  /** Multiplies scenario weights, so each agent fails in its own way. */
-  weightFactor: Partial<Record<FailureCategory | 'resolved', number>>;
-}
+import type { AiAgentProfile } from './types.js';
 
 export const AI_AGENTS: readonly AiAgentProfile[] = [
   {

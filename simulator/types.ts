@@ -1,5 +1,5 @@
-import type { AiAgentProfile } from '../shared/scenarios/agents.js';
-import type { GeneratedScenario } from '../shared/scenarios/types.js';
+import type { Socket } from 'node:net';
+import type { AiAgentProfile, GeneratedScenario, Rng, ScenarioTemplate } from '../shared/scenarios/types.js';
 import type { CallOutcome, Pbx } from '../shared/types/call.types.js';
 
 export interface SimTurn {
@@ -47,4 +47,53 @@ export interface SimulatorOptions {
   amiPort: number;
   amiUsername: string;
   amiSecret: string;
+}
+
+export interface PostOptions {
+  headers: Record<string, string>;
+  body: string;
+  /** Extra attempts after the first, like mod_json_cdr's `retries` setting. */
+  retries?: number;
+  delayMs?: number;
+}
+
+export interface TranscriptSenderOptions {
+  url: string;
+  token: string;
+}
+
+export interface CreateCallOptions {
+  pbx: Pbx;
+  rng: Rng;
+  /** Epoch seconds. */
+  startedAt: number;
+  weightOf?: (template: ScenarioTemplate) => number;
+}
+
+export interface AmiServerOptions {
+  username: string;
+  secret: string;
+  /** Called after each successful login, e.g. to replay a backlog. */
+  onLogin?: () => void;
+  log?: (message: string) => void;
+}
+
+export interface AmiSession {
+  socket: Socket;
+  loggedIn: boolean;
+  /** Event classes this session asked for. "on" means all. */
+  classes: Set<string>;
+}
+
+export interface EncodedCdr {
+  body: string;
+  contentType: string;
+}
+
+export interface CdrSenderOptions {
+  /** mod_json_cdr `url` setting. */
+  url: string;
+  /** mod_json_cdr `cred` setting is "user:password"; the app checks the password. */
+  token: string;
+  encoding: 'form' | 'json';
 }
