@@ -23,10 +23,14 @@ export interface PeriodData {
   insights: CallInsight[];
 }
 
+/** Agent id shown for calls whose PBX record named no AI agent. */
+export const UNKNOWN_AGENT = 'unknown';
+
 /** Keeps one agent's calls (and their insights). */
 export function forAgent(data: PeriodData, agentId: string | null): PeriodData {
   if (!agentId) return data;
-  const calls = data.calls.filter((call) => call.agentId === agentId);
+  // Calls the PBX did not tag are listed as "unknown" (see computeAgents), so that filter must find them.
+  const calls = data.calls.filter((call) => (call.agentId ?? UNKNOWN_AGENT) === agentId);
   const ids = new Set(calls.map((call) => call.callId));
   return { calls, insights: data.insights.filter((insight) => ids.has(insight.callId)) };
 }
@@ -107,7 +111,7 @@ export function computeAgents(data: PeriodData, models: Record<string, string>):
   const insightById = new Map(data.insights.map((i) => [i.callId, i]));
   const byAgent = new Map<string, PeriodData>();
   for (const call of data.calls) {
-    const agentId = call.agentId ?? 'unknown';
+    const agentId = call.agentId ?? UNKNOWN_AGENT;
     const own = byAgent.get(agentId) ?? { calls: [], insights: [] };
     own.calls.push(call);
     const insight = insightById.get(call.callId);

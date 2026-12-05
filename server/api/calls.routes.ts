@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { aiFinished } from '../../shared/taxonomy.js';
 import type { CallDetail, CallListItem, CallsResponse } from '../../shared/types/api.types.js';
-import { windowFor } from '../analysis/aggregate.js';
+import { UNKNOWN_AGENT, windowFor } from '../analysis/aggregate.js';
 import type { JobQueue } from '../jobs/types.js';
 import { redactTranscript } from '../privacy/redact.js';
 import type { Store } from '../store/types.js';
@@ -19,7 +19,7 @@ export function callsRoutes(store: Store, queue: JobQueue): Router {
     const [calls, insights] = await Promise.all([store.callsBetween(window.from, window.to), store.insightsBetween(window.from, window.to)]);
     const insightById = new Map(insights.map((i) => [i.callId, i]));
     const items: CallListItem[] = calls
-      .filter((call) => !aiFinished(call.outcome) && (!agent || call.agentId === agent))
+      .filter((call) => !aiFinished(call.outcome) && (!agent || (call.agentId ?? UNKNOWN_AGENT) === agent))
       .map((call) => {
         const insight = insightById.get(call.callId);
         return {

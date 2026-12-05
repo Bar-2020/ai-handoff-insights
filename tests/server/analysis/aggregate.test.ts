@@ -81,6 +81,15 @@ describe('aggregate', () => {
     ]);
   });
 
+  it('can filter on calls whose PBX record named no agent', () => {
+    const untagged = { ...call('u', 'handoff_answered', 1), agentId: null };
+    const data = { calls: [...current.calls, untagged], insights: [...current.insights, insight('u', 'loop_stuck')] };
+    const result = aggregate({ range: '7d', agent: 'unknown', now: NOW, current: data, previous, agentModels: {} });
+    expect(result.kpis.totalCalls).toBe(1);
+    expect(result.reasons.map((r) => r.category)).toEqual(['loop_stuck']);
+    expect(result.agents.find((a) => a.agentId === 'unknown')?.calls).toBe(1);
+  });
+
   it('builds a daily trend for 7 days', () => {
     const { trend } = run();
     expect(trend.length).toBeGreaterThanOrEqual(7);
