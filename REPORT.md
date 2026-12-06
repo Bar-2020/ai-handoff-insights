@@ -237,6 +237,7 @@ Time from call end to insight, job failure rate, retries per job, LLM cost per a
 - The live LLM path was not run, only tested with stubs.
 - 8 categories and 8 topics are fixed for an internet provider. Another business would need its own topics.
 - One reason per call. Real calls sometimes fail for two.
+- One quote per call. A failure often builds up over several lines (the AI asks the same thing again, or keeps missing what the caller means), and one sentence can't show that. With more time, the model would mark the whole stretch, from the first bad line to the transfer, and give a few quotes from it, each still checked against the transcript.
 - The dashboard has no login or tenants.
 
 ## Glossary
