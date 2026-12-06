@@ -134,7 +134,7 @@ function summarize(input: SummaryInput): SummaryDraft {
   };
 }
 
-/** Offline provider: keyword rules in three languages. No key, no network, deterministic. */
+/** Offline provider: keyword rules in Hebrew and English. No key, no network, deterministic. */
 export class MockProvider implements InsightProvider {
   readonly id = 'mock';
   readonly label = 'Mock (offline rules)';

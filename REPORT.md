@@ -128,7 +128,7 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 - Workers that redact, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and mock providers, switchable from the dashboard.
 - `npm run test:accuracy` (accuracy against the known labels) and `npm run smoke` (checks a running stack).
-- 190 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
+- 195 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
 
 ### Real versus simulated
 
@@ -215,7 +215,7 @@ Time from call end to insight, job failure rate, retries per job, LLM cost per a
 
 - **Wrong reasons.** A confident but wrong label sends the team to fix the wrong thing. Mitigations: the quote check, the "other" option, evidence on every row, human review of a sample.
 - **Bad transcripts.** If the bot misheard the caller, the analysis inherits the error. A "misunderstanding" may really be a speech-to-text error. The bot's confidence per turn would help separate them.
-- **Languages.** Quality in Arabic and in mixed Hebrew and English calls may be lower than in English. Accuracy must be reported per language.
+- **Languages.** Quality in Hebrew, in mixed Hebrew and English calls, and in languages the prototype did not simulate (Arabic and Russian are common in Israeli call centers) may be lower than in English. Accuracy must be reported per language.
 - **Optimizing the number.** Containment can be raised by making the bot refuse to transfer. Containment must be read with repeat calls and customer satisfaction.
 - **Privacy and consent.** Transcripts go to a third-party model unless a local one is used.
 - **Cost at volume.** Bounded by sampling and model choice.
