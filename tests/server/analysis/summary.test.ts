@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockProvider } from '../../../server/analysis/providers/mock.js';
 import type { InsightProvider } from '../../../server/analysis/providers/types.js';
-import { buildSummary, findUngroundedNumbers, signatureOf } from '../../../server/analysis/summary.js';
+import { buildSummary, findUngroundedNumbers, signatureOf, withDetails } from '../../../server/analysis/summary.js';
 import { makeCall, makeInsight } from '../../helpers/factories.js';
 
 const NOW = new Date('2026-12-08T12:00:00.000Z');
@@ -73,6 +73,17 @@ describe('buildSummary', () => {
   it('says so when there is nothing to fix', async () => {
     const summary = await buildSummary({ range: '24h', agent: null, data: { calls: [], insights: [] }, provider: new MockProvider(), previous: null, now: NOW });
     expect(summary).toMatchObject({ source: 'template', fixes: [], headline: 'No avoidable handoffs in this period.' });
+  });
+});
+
+describe('withDetails', () => {
+  it('ends the fix as a sentence and keeps it within the action limit', () => {
+    expect(withDetails('Add 2026 prices to the KB', ['Price of the 1 Gbps plan'])).toBe('Add 2026 prices to the KB. Most common: Price of the 1 Gbps plan.');
+    expect(withDetails('Add prices.', [])).toBe('Add prices.');
+    const long = withDetails('x'.repeat(300), ['y'.repeat(120), 'z'.repeat(120)]);
+    expect(long.length).toBeLessThanOrEqual(500);
+    expect(long).toContain('y'.repeat(120));
+    expect(long).not.toContain('z');
   });
 });
 

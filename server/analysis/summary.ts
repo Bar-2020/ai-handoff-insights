@@ -24,9 +24,21 @@ export function checkDraft(raw: unknown, input: SummaryInput): SummaryDraft {
   return draft;
 }
 
-/** Adds the most common specific gaps to a fix, so it says exactly what to add or change. */
+/** The schema's limit for a fix action. */
+const MAX_ACTION = 500;
+
+/**
+ * Adds the most common specific gaps to a fix, so it says exactly what to add
+ * or change. Ends the fix as a sentence first, and adds only as many gaps as
+ * fit in an action.
+ */
 export function withDetails(action: string, details: string[]): string {
-  return details.length ? `${action} Most common: ${details.join('; ')}.` : action;
+  const sentence = /[.!?]$/.test(action.trim()) ? action.trim() : `${action.trim()}.`;
+  for (let n = details.length; n > 0; n--) {
+    const text = `${sentence} Most common: ${details.slice(0, n).join('; ')}.`;
+    if (text.length <= MAX_ACTION) return text;
+  }
+  return sentence.slice(0, MAX_ACTION);
 }
 
 /** Plain summary from the numbers alone. Used when there is nothing to send or the provider's draft fails the checks. */
