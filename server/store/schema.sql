@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS insights (
   handoff_type   text NOT NULL,
   failure_turn   integer NOT NULL,
   evidence_quote text NOT NULL,
+  detail         text NOT NULL DEFAULT '',
   root_cause     text NOT NULL,
   suggested_fix  text NOT NULL,
   confidence     real NOT NULL,
@@ -45,6 +46,9 @@ CREATE TABLE IF NOT EXISTS insights (
   model          text NOT NULL,
   analyzed_at    timestamptz NOT NULL
 );
+
+-- Added after the first release; existing databases get the column here.
+ALTER TABLE insights ADD COLUMN IF NOT EXISTS detail text NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS summaries (
   key          text PRIMARY KEY,

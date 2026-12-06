@@ -44,6 +44,7 @@ function toInsight(row: PgRow): CallInsight {
     handoffType: row.handoff_type as CallInsight['handoffType'],
     failureTurn: Number(row.failure_turn),
     evidenceQuote: String(row.evidence_quote),
+    detail: String(row.detail ?? ''),
     rootCause: String(row.root_cause),
     suggestedFix: String(row.suggested_fix),
     confidence: Number(row.confidence),
@@ -146,10 +147,10 @@ export class PostgresStore implements Store {
   async saveInsight(i: CallInsight): Promise<UpsertResult> {
     const { rowCount } = await this.pool.query(
       `INSERT INTO insights (call_id, language, category, topic, handoff_type, failure_turn, evidence_quote,
-         root_cause, suggested_fix, confidence, provider, model, analyzed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         detail, root_cause, suggested_fix, confidence, provider, model, analyzed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (call_id) DO NOTHING`,
-      [i.callId, i.language, i.category, i.topic, i.handoffType, i.failureTurn, i.evidenceQuote, i.rootCause, i.suggestedFix, i.confidence, i.provider, i.model, i.analyzedAt],
+      [i.callId, i.language, i.category, i.topic, i.handoffType, i.failureTurn, i.evidenceQuote, i.detail, i.rootCause, i.suggestedFix, i.confidence, i.provider, i.model, i.analyzedAt],
     );
     return { created: rowCount === 1 };
   }

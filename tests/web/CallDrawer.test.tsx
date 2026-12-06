@@ -40,6 +40,7 @@ const detail: CallDetail = {
     topic: 'fiber_prices',
     failureTurn: 2,
     evidenceQuote: 'אין לי את המחירים העדכניים',
+    detail: 'Price of the 1 Gbps fiber plan',
     rootCause: 'The price list for fiber plans is not in the knowledge base.',
     suggestedFix: 'Add the current fiber prices to the knowledge base.',
     confidence: 0.9,

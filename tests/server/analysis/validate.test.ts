@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InsightValidationError, validateInsight } from '../../../server/analysis/validate.js';
+import { InsightValidationError, cleanDetail, validateInsight } from '../../../server/analysis/validate.js';
 import { makeTranscript } from '../../helpers/factories.js';
 
 const meta = { callId: 'freeswitch:a1b2c3', language: 'en' as const, provider: 'mock', model: 'rules-v1', analyzedAt: '2026-12-01T10:05:00.000Z' };
@@ -9,6 +9,7 @@ const draft = {
   topic: 'fiber_prices',
   failureTurn: 2,
   evidenceQuote: "I don't have the current prices",
+  detail: 'Price of the 1 Gbps fiber plan',
   rootCause: 'No price data.',
   suggestedFix: 'Add prices.',
   confidence: 0.9,
@@ -42,6 +43,11 @@ describe('validateInsight', () => {
   it('rejects unknown categories and broken JSON', () => {
     expect(() => validateInsight({ ...draft, category: 'wifi' }, transcript, meta)).toThrow(/schema/);
     expect(() => validateInsight('{not json', transcript, meta)).toThrow(/not JSON/);
+  });
+
+  it('cleans the detail so the same gap gets the same text', () => {
+    expect(cleanDetail('  "price of the 1 Gbps  fiber plan." ')).toBe('Price of the 1 Gbps fiber plan');
+    expect(validateInsight({ ...draft, detail: 'refund a duplicate charge.' }, transcript, meta).detail).toBe('Refund a duplicate charge');
   });
 
   it('marks policy handoffs as planned', () => {

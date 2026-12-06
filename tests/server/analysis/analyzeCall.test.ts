@@ -57,6 +57,7 @@ describe('analyzeStoredCall', () => {
         topic: 'billing_refund',
         failureTurn: 1,
         evidenceQuote: 'I cannot issue refunds',
+        detail: 'x',
         rootCause: 'x',
         suggestedFix: 'y',
         confidence: 0.9,

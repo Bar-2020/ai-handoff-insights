@@ -8,6 +8,7 @@ describe('insight schema', () => {
     topic: 'fiber_prices',
     failureTurn: 4,
     evidenceQuote: 'אין לי את המחירים העדכניים',
+    detail: 'Price of the 1 Gbps fiber plan',
     rootCause: 'The bot has no current fiber prices.',
     suggestedFix: 'Add the current fiber price list to the knowledge base.',
     confidence: 0.9,

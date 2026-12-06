@@ -14,6 +14,7 @@ ${categoryList}
 - topic must be one of: ${TOPICS.join(', ')}.
 - failureTurn is the index of the turn where the AI failed or the handoff became unavoidable.
 - evidenceQuote is a short part of that turn, copied exactly as written, in its original language. Never translate it.
+- detail names the specific gap in a short English phrase, under 10 words, starting with a capital letter and with no final period. For missing_knowledge, the fact the AI lacked; for missing_action, the action it could not take; for misunderstanding, what it misread; for loop_stuck, the step it repeated; for the other categories, the specific reason. Use plain, general words so the same gap in another call gets the same phrase. Examples: "Price of the 1 Gbps fiber plan", "Refund a duplicate charge", "Fiber coverage in Haifa". Never include names, phone numbers or other personal details.
 - rootCause and suggestedFix are one short English sentence each. suggestedFix must be a change to the AI agent: knowledge, tools, prompt or routing.
 - confidence is between 0 and 1. If unsure, use category "other" and a low confidence.`;
 

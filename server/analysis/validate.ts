@@ -20,6 +20,12 @@ function cleanQuote(quote: string): string {
     .trim();
 }
 
+/** Same gap, same text: trims spaces, a final period and surrounding quotes, and starts with a capital. */
+export function cleanDetail(detail: string): string {
+  const text = cleanQuote(detail).replace(/\s+/g, ' ').replace(/\.+$/, '').trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /**
  * Checks a provider answer against our rules and the transcript:
  * valid JSON shape, categories from our lists, and a quote that really
@@ -56,6 +62,7 @@ export function validateInsight(raw: unknown, transcript: Transcript, meta: Insi
   return {
     ...draft,
     evidenceQuote: quote,
+    detail: cleanDetail(draft.detail),
     failureTurn: turn.index,
     handoffType: handoffTypeOf(draft.category),
     ...meta,

@@ -1,3 +1,4 @@
+import { FILLERS } from '../../../shared/scenarios/templates.js';
 import { CATEGORY_LABELS, TOPIC_LABELS } from '../../../shared/taxonomy.js';
 import type { TranscriptTurn } from '../../../shared/types/call.types.js';
 import type { FailureCategory, InsightDraft, Topic } from '../../../shared/types/insight.types.js';
@@ -34,6 +35,39 @@ const FIXES: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
   'loop_stuck/router_setup': 'Detect a repeated answer and move to the next setup step or hand off.',
   'policy_required/cancellation': 'Keep this handoff, but collect the reason first so the agent starts informed.',
 };
+
+/** The specific gap, in English. {speed} and {city} are read from the call. */
+const DETAILS: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
+  'missing_knowledge/fiber_prices': 'Price of the {speed} fiber plan',
+  'missing_knowledge/moving_address': 'Fiber coverage in {city}',
+  'missing_action/billing_refund': 'Refund a duplicate charge',
+  'missing_action/technician_appointment': 'Book a technician visit',
+  'misunderstanding/router_setup': 'Took a router fault for a request to buy a new router',
+  'loop_stuck/internet_outage': 'Repeated "restart the router" after the caller had done it',
+  'loop_stuck/router_setup': 'Repeated "check the power light" instead of the next setup step',
+  'policy_required/cancellation': 'Cancellation needs a representative',
+  'customer_requested_human/moving_address': 'Wanted a person to move the service',
+  'emotional_complaint/billing_refund': 'Overcharged again',
+  'other/other': 'Legal notice about the contract',
+};
+
+/** Finds a filler value (in any language) in the call and returns its English form. */
+function englishValue(kind: 'speed' | 'city', text: string): string | null {
+  const values = FILLERS[kind];
+  for (const language of ['he', 'ar', 'en'] as const) {
+    const index = values[language].findIndex((value) => text.includes(value));
+    if (index >= 0) return values.en[index] ?? null;
+  }
+  return null;
+}
+
+function detailFor(category: FailureCategory, topic: Topic, turns: TranscriptTurn[]): string {
+  const template = DETAILS[`${category}/${topic}`] ?? `${CATEGORY_LABELS[category]}: ${TOPIC_LABELS[topic].toLowerCase()}`;
+  const callerText = turns.filter((t) => t.speaker === 'caller').map((t) => t.text).join(' ');
+  return template
+    .replace('{speed}', englishValue('speed', callerText) ?? 'requested')
+    .replace('{city}', englishValue('city', callerText) ?? 'the new area');
+}
 
 const has = (text: string, phrases: string[]) => phrases.some((p) => text.toLowerCase().includes(p.toLowerCase()));
 
@@ -77,6 +111,7 @@ function analyze(input: AnalyzeInput): InsightDraft {
     topic,
     failureTurn: turn.index,
     evidenceQuote: turn.text.slice(0, 300),
+    detail: detailFor(category, topic, input.turns),
     rootCause: `${CATEGORY_LABELS[category]} on ${topicName}.`,
     suggestedFix: FIXES[`${category}/${topic}`] ?? `Review ${topicName} calls marked "${CATEGORY_LABELS[category].toLowerCase()}".`,
     confidence: failure ? 0.8 : 0.3,

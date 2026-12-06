@@ -91,6 +91,11 @@ function CallView({ detail, onRetry }: CallViewProps) {
             </span>
             <span className={styles.badge}>{insight.handoffType === 'planned' ? 'Planned' : 'Avoidable'}</span>
           </p>
+          {insight.detail && (
+            <p>
+              <span className={styles.label}>Specifically</span> {insight.detail}
+            </p>
+          )}
           <p>
             <span className={styles.label}>Root cause</span> {insight.rootCause}
           </p>

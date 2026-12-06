@@ -32,6 +32,12 @@ export interface InsightDraft {
   topic: Topic;
   failureTurn: number;
   evidenceQuote: string;
+  /**
+   * The specific gap behind the reason, as a short English phrase: the fact
+   * that was missing, the action the AI could not take, what it misread.
+   * Calls with the same gap should get the same words, so they can be counted.
+   */
+  detail: string;
   rootCause: string;
   suggestedFix: string;
   confidence: number;

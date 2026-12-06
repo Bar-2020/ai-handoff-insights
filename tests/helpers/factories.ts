@@ -48,6 +48,7 @@ export function makeInsight(overrides: Partial<CallInsight> = {}): CallInsight {
     topic: 'fiber_prices',
     failureTurn: 2,
     evidenceQuote: "I don't have the current prices",
+    detail: 'Price of the 1 Gbps fiber plan',
     rootCause: 'No price data.',
     suggestedFix: 'Add prices.',
     confidence: 0.9,
