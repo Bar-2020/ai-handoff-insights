@@ -127,7 +127,7 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 - Workers that redact, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and mock providers, switchable from the dashboard.
 - `npm run eval` (accuracy against labels) and `npm run smoke` (checks a running stack).
-- 196 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
+- 201 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
 
 ### Real versus simulated
 
