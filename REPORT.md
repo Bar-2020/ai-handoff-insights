@@ -113,7 +113,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 | A supervisor watching several live AI agents | Matches the AI agent launch | Real-time streams and alerts are a lot for a prototype; still needs to know why agents fail | Kept as a follow-up |
 | **AI handoff insights** | Matches what Omnitelecom just launched; uses data that already exists; batch, so it is cheap and testable; results can be checked against quotes | The value depends on the quality of the bot's transcripts | **Chosen** |
 
-Choices inside the feature are listed in the README under "Decisions". The main ones: analyze after the call and in batch, never on the live call; let the model label and let code count; reject any answer whose quote is not in the transcript; separate planned from avoidable handoffs.
+Choices inside the feature are listed in [docs/details.md](docs/details.md) under "All decisions". The main ones: analyze after the call and in batch, never on the live call; let the model label and let code count; reject any answer whose quote is not in the transcript; separate planned from avoidable handoffs.
 
 ## 6. Prototype explanation
 
