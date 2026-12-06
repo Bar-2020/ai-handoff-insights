@@ -45,9 +45,15 @@ export function templateDraft(groups: SummaryGroup[]): SummaryDraft {
   };
 }
 
-/** The wording depends only on which groups are on top, their fix ideas and gaps, not on live counts. */
+/**
+ * The wording depends only on which groups are on top, their fix ideas and
+ * which gaps they hold, not on live counts. Gaps are compared as a sorted set
+ * of lowercased text, so a gap moving up a place or a new spelling of the same
+ * gap does not pay for a new summary.
+ */
 export function signatureOf(groups: SummaryGroup[]): string {
-  return JSON.stringify(groups.map((g) => [g.category, g.topic, g.fixIdeas, g.details]));
+  const gapSet = (details: string[]) => [...new Set(details.map((d) => d.replace(/\s+/g, ' ').trim().toLowerCase()))].sort();
+  return JSON.stringify(groups.map((g) => [g.category, g.topic, g.fixIdeas, gapSet(g.details)]));
 }
 
 /** Numbers on the cards always come from code, even when the text is reused. */

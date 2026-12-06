@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockProvider } from '../../../server/analysis/providers/mock.js';
 import type { InsightProvider } from '../../../server/analysis/providers/types.js';
-import { buildSummary, findUngroundedNumbers } from '../../../server/analysis/summary.js';
+import { buildSummary, findUngroundedNumbers, signatureOf } from '../../../server/analysis/summary.js';
 import { makeCall, makeInsight } from '../../helpers/factories.js';
 
 const NOW = new Date('2026-12-08T12:00:00.000Z');
@@ -73,6 +73,16 @@ describe('buildSummary', () => {
   it('says so when there is nothing to fix', async () => {
     const summary = await buildSummary({ range: '24h', agent: null, data: { calls: [], insights: [] }, provider: new MockProvider(), previous: null, now: NOW });
     expect(summary).toMatchObject({ source: 'template', fixes: [], headline: 'No avoidable handoffs in this period.' });
+  });
+});
+
+describe('signatureOf', () => {
+  it('ignores the order and casing of gaps', () => {
+    const group = { category: 'missing_knowledge' as const, topic: 'fiber_prices' as const, calls: 3, humanMinutes: 9, quotes: [], fixIdeas: ['Add prices.'] };
+    const a = signatureOf([{ ...group, details: ['Price of the 1 Gbps plan', 'Price of the 500 Mbps plan'] }]);
+    const b = signatureOf([{ ...group, details: ['price of the 500 Mbps plan', 'Price of the 1 Gbps plan'] }]);
+    expect(a).toBe(b);
+    expect(signatureOf([{ ...group, details: ['Fiber coverage in Haifa'] }])).not.toBe(a);
   });
 });
 
