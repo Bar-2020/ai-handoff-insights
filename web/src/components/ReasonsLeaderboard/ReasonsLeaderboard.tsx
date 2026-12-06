@@ -134,6 +134,7 @@ export function ReasonsLeaderboard({
                         </ol>
                       </section>
                     )}
+                    <h4 className={styles.gapsTitle}>Example quotes</h4>
                     <ul className={styles.quotes}>
                       {row.quotes.slice(0, 3).map((quote) => (
                         <li key={quote.callId}>
