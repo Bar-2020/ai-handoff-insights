@@ -15,6 +15,7 @@ const row = (over: Partial<ReasonRow>): ReasonRow => ({
   previousShare: 0.4,
   humanMinutes: 120,
   topics: [{ topic: 'fiber_prices', count: 9 }],
+  details: [],
   quotes: [],
   ...over,
 });

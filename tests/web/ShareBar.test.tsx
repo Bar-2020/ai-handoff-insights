@@ -16,6 +16,7 @@ const reasons: ReasonRow[] = FAILURE_CATEGORIES.map((category, index) => ({
   previousShare: 0,
   humanMinutes: 0,
   topics: [],
+  details: [],
   quotes: [],
 }));
 

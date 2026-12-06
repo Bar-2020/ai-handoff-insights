@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregate, summaryGroups, windowFor } from '../../../server/analysis/aggregate.js';
+import { aggregate, computeDetails, summaryGroups, windowFor } from '../../../server/analysis/aggregate.js';
 import { handoffTypeOf } from '../../../shared/taxonomy.js';
 import type { CallOutcome } from '../../../shared/types/call.types.js';
 import type { FailureCategory } from '../../../shared/types/insight.types.js';
@@ -101,6 +101,19 @@ describe('aggregate', () => {
     const groups = summaryGroups(current);
     expect(groups.map((g) => `${g.category}/${g.topic}`)).toEqual(['missing_knowledge/fiber_prices', 'missing_action/billing_refund']);
     expect(groups[0]).toMatchObject({ calls: 2, humanMinutes: 4, fixIdeas: ['fix missing_knowledge'] });
+  });
+
+  it('counts the specific gaps, ignoring case and spacing', () => {
+    const group = [
+      makeInsight({ callId: 'freeswitch:1', detail: 'Price of the 1 Gbps fiber plan', analyzedAt: '2026-12-01T10:00:00Z' }),
+      makeInsight({ callId: 'freeswitch:2', detail: 'price of the  1 gbps fiber plan', analyzedAt: '2026-12-01T11:00:00Z' }),
+      makeInsight({ callId: 'freeswitch:3', detail: 'Fiber coverage in Haifa' }),
+      makeInsight({ callId: 'freeswitch:4', detail: '' }),
+    ];
+    expect(computeDetails(group)).toEqual([
+      { detail: 'price of the  1 gbps fiber plan', count: 2, share: 0.5, exampleCallId: 'freeswitch:2' },
+      { detail: 'Fiber coverage in Haifa', count: 1, share: 0.25, exampleCallId: 'freeswitch:3' },
+    ]);
   });
 
   it('uses a same-length previous window', () => {

@@ -1,5 +1,5 @@
 import { aiFinished, FAILURE_CATEGORIES, handoffTypeOf, isHandoff } from '../../shared/taxonomy.js';
-import type { AgentRow, InsightsResponse, Kpis, ReasonRow, TrendPoint } from '../../shared/types/api.types.js';
+import type { AgentRow, InsightsResponse, Kpis, ReasonDetail, ReasonRow, TrendPoint } from '../../shared/types/api.types.js';
 import type { CallRecord } from '../../shared/types/call.types.js';
 import type { CallInsight, TimeRange, Topic } from '../../shared/types/insight.types.js';
 import type { AggregateInput, PeriodData, SummaryGroup, Window } from './types.js';
@@ -44,6 +44,25 @@ function countBy<T, K extends string>(items: T[], key: (item: T) => K): Map<K, n
   return counts;
 }
 
+/**
+ * Counts the specific gaps in a group of insights. Details are grouped
+ * ignoring case and spacing; insights stored before details existed are left out.
+ */
+export function computeDetails(group: CallInsight[], limit = 8): ReasonDetail[] {
+  const byKey = new Map<string, CallInsight[]>();
+  for (const insight of group) {
+    const key = insight.detail.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (key) byKey.set(key, [...(byKey.get(key) ?? []), insight]);
+  }
+  return [...byKey.values()]
+    .map((same) => {
+      const newest = same.reduce((a, b) => (b.analyzedAt > a.analyzedAt ? b : a));
+      return { detail: newest.detail, count: same.length, share: ratio(same.length, group.length), exampleCallId: newest.callId };
+    })
+    .sort((a, b) => b.count - a.count || a.detail.localeCompare(b.detail))
+    .slice(0, limit);
+}
+
 /** The leaderboard: one row per failure reason, biggest first. */
 export function computeReasons(current: PeriodData, previous: PeriodData): ReasonRow[] {
   const humanSecById = new Map(current.calls.map((c) => [c.callId, c.humanTalkSec]));
@@ -74,6 +93,7 @@ export function computeReasons(current: PeriodData, previous: PeriodData): Reaso
       previousShare: ratio(previousCount, previous.insights.length),
       humanMinutes: group.reduce((sum, i) => sum + (humanSecById.get(i.callId) ?? 0), 0) / 60,
       topics,
+      details: computeDetails(group),
       quotes,
     });
   }
@@ -146,6 +166,7 @@ export function summaryGroups({ calls, insights }: PeriodData, limit = 5): Summa
         humanMinutes: Math.round(group.reduce((sum, i) => sum + (humanSecById.get(i.callId) ?? 0), 0) / 60),
         quotes: unique(group.map((i) => i.evidenceQuote)),
         fixIdeas: unique(group.map((i) => i.suggestedFix)),
+        details: computeDetails(group, 3).map((d) => d.detail),
       };
     });
 }

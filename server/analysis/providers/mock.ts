@@ -2,6 +2,7 @@ import { FILLERS } from '../../../shared/scenarios/templates.js';
 import { CATEGORY_LABELS, TOPIC_LABELS } from '../../../shared/taxonomy.js';
 import type { TranscriptTurn } from '../../../shared/types/call.types.js';
 import type { FailureCategory, InsightDraft, Topic } from '../../../shared/types/insight.types.js';
+import { withDetails } from '../summary.js';
 import type { AnalyzeInput, SummaryDraft, SummaryInput } from '../types.js';
 import type { InsightProvider } from './types.js';
 
@@ -128,7 +129,7 @@ function summarize(input: SummaryInput): SummaryDraft {
       category: group.category,
       topic: group.topic,
       title: `${CATEGORY_LABELS[group.category]}: ${TOPIC_LABELS[group.topic]}`,
-      action: group.fixIdeas[0] ?? FIXES[`${group.category}/${group.topic}`] ?? 'Review these calls.',
+      action: withDetails(group.fixIdeas[0] ?? FIXES[`${group.category}/${group.topic}`] ?? 'Review these calls.', group.details),
     })),
   };
 }

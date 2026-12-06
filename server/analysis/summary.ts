@@ -24,6 +24,11 @@ export function checkDraft(raw: unknown, input: SummaryInput): SummaryDraft {
   return draft;
 }
 
+/** Adds the most common specific gaps to a fix, so it says exactly what to add or change. */
+export function withDetails(action: string, details: string[]): string {
+  return details.length ? `${action} Most common: ${details.join('; ')}.` : action;
+}
+
 /** Plain summary from the numbers alone. Used when there is nothing to send or the provider's draft fails the checks. */
 export function templateDraft(groups: SummaryGroup[]): SummaryDraft {
   const top = groups[0];
@@ -35,14 +40,14 @@ export function templateDraft(groups: SummaryGroup[]): SummaryDraft {
       category: g.category,
       topic: g.topic,
       title: `${CATEGORY_LABELS[g.category]}: ${TOPIC_LABELS[g.topic]}`,
-      action: g.fixIdeas[0] ?? 'Review these calls.',
+      action: withDetails(g.fixIdeas[0] ?? 'Review these calls.', g.details),
     })),
   };
 }
 
-/** The wording depends only on which groups are on top and their fix ideas, not on live counts. */
+/** The wording depends only on which groups are on top, their fix ideas and gaps, not on live counts. */
 export function signatureOf(groups: SummaryGroup[]): string {
-  return JSON.stringify(groups.map((g) => [g.category, g.topic, g.fixIdeas]));
+  return JSON.stringify(groups.map((g) => [g.category, g.topic, g.fixIdeas, g.details]));
 }
 
 /** Numbers on the cards always come from code, even when the text is reused. */

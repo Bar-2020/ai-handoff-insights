@@ -64,6 +64,12 @@ describe('buildSummary', () => {
     expect(second.fixes[0]?.calls).toBe(3);
   });
 
+  it('names the most common gaps in the template text', async () => {
+    const summary = await buildSummary({ range: '7d', agent: null, data, provider: providerSaying({ bad: true }), previous: null, now: NOW });
+    expect(summary.source).toBe('template');
+    expect(summary.fixes[0]?.action).toContain('Most common: Price of the 1 Gbps fiber plan.');
+  });
+
   it('says so when there is nothing to fix', async () => {
     const summary = await buildSummary({ range: '24h', agent: null, data: { calls: [], insights: [] }, provider: new MockProvider(), previous: null, now: NOW });
     expect(summary).toMatchObject({ source: 'template', fixes: [], headline: 'No avoidable handoffs in this period.' });

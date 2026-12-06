@@ -25,6 +25,8 @@ export interface SummaryGroup {
   quotes: string[];
   /** Per-call fix ideas from the analysis, to be merged into one action. */
   fixIdeas: string[];
+  /** The most common specific gaps, e.g. which prices were missing. */
+  details: string[];
 }
 
 export interface SummaryInput {

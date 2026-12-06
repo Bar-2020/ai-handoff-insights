@@ -25,6 +25,16 @@ export interface ReasonQuote {
   language: Language;
 }
 
+/** One specific gap under a reason, e.g. one missing fact, with how many calls hit it. */
+export interface ReasonDetail {
+  detail: string;
+  count: number;
+  /** 0..1 of the reason's calls. */
+  share: number;
+  /** The newest call with this gap, to read an example. */
+  exampleCallId: string;
+}
+
 export interface ReasonRow {
   category: FailureCategory;
   handoffType: HandoffType;
@@ -35,6 +45,8 @@ export interface ReasonRow {
   previousShare: number;
   humanMinutes: number;
   topics: Array<{ topic: Topic; count: number }>;
+  /** The specific gaps behind this reason, most calls first. */
+  details: ReasonDetail[];
   quotes: ReasonQuote[];
 }
 
