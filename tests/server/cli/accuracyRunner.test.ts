@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MockProvider } from '../../../server/analysis/providers/mock.js';
 import type { InsightProvider } from '../../../server/analysis/providers/types.js';
-import { buildEvalCases, formatReport, runEval, summarize } from '../../../server/cli/evalRunner.js';
+import { buildEvalCases, formatReport, runEval, summarize } from '../../../server/cli/accuracyRunner.js';
 
-describe('eval', () => {
+describe('accuracy test', () => {
   it('builds labeled failed calls, repeatable by seed', () => {
     const cases = buildEvalCases(40, 3);
     expect(cases).toHaveLength(40);

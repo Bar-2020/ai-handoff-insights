@@ -127,7 +127,7 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 - The app: ingest and normalization, idempotent storage in Postgres, a BullMQ job per unfinished call, the summary scheduler, the API and the dashboard.
 - Workers that redact, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and mock providers, switchable from the dashboard.
-- `npm run eval` (accuracy against labels) and `npm run smoke` (checks a running stack).
+- `npm run test:accuracy` (accuracy against the known labels) and `npm run smoke` (checks a running stack).
 - 190 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
 
 ### Real versus simulated
@@ -139,7 +139,7 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 | Calls, traffic, the company "NetLine" | **Synthetic.** Seeded, so the expected top reasons are known (fiber prices, then refunds, then misunderstandings) |
 | Ingest, parsing, storage, queue, workers, retries | **Real.** Run in Docker with Postgres and Redis, 3 workers: 1,263 calls analyzed exactly once (415, 430 and 418 per worker); data survived a restart |
 | LLM calls (Gemini, OpenAI-compatible) | **Real code, not run live here.** Tested with stubbed responses. A key is needed to run them |
-| Default analysis | **Rules (mock).** Matches keywords written for the synthetic data, so its 100% eval score means nothing |
+| Default analysis | **Rules (mock).** Matches keywords written for the synthetic data, so its 100% accuracy score means nothing |
 | Redaction, validation, aggregation, summary number check | **Real** |
 | Dashboard | **Real** |
 
@@ -200,7 +200,7 @@ Phone numbers, ids and emails are masked before the transcript leaves for the mo
 
 | Metric | How |
 | --- | --- |
-| Category accuracy, per language and per agent profile | Humans label a sample of real calls; compare with `npm run eval`-style scoring |
+| Category accuracy, per language and per agent profile | Humans label a sample of real calls; compare with `npm run test:accuracy`-style scoring |
 | Agreement between two human labelers | Shows how clear the categories are; the model cannot beat it |
 | Share of answers rejected by validation | Rising means the prompt or model is drifting |
 | Share of insights marked "other" | Rising means the category list is missing something |
@@ -225,10 +225,10 @@ Time from call end to insight, job failure rate, retries per job, LLM cost per a
 
 ### What I would do next
 
-1. Run Gemini and a local model on the eval, then on a few hundred real, human-labeled calls, and publish accuracy per language and agent.
+1. Run Gemini and a local model on the accuracy test, then on a few hundred real, human-labeled calls, and publish accuracy per language and agent.
 2. Judge each failure against the agent's configuration (prompt, tools, knowledge base version), and compare bot versions before and after a fix.
 3. Alerts when a reason grows fast.
-4. Let a person correct a label in the drawer, and use the corrections as the eval set.
+4. Let a person correct a label in the drawer, and use the corrections as test data for accuracy.
 5. A Hebrew interface, since the users are Israeli managers.
 6. Connect one real FreeSWITCH in a lab, end to end with a softphone and a simple bot.
 

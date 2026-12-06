@@ -26,11 +26,11 @@ The default model is a set of offline rules (`mock`), so everything works withou
 To measure a model against the labels of the synthetic calls:
 
 ```bash
-npm run eval                                   # mock
-npm run eval -- --provider gemini --count 100
+npm run test:accuracy                                   # mock
+npm run test:accuracy -- --provider gemini --count 100
 ```
 
-It prints accuracy per category and language and the most common mistakes. The mock scores 100% because its rules were written for the same synthetic data, so that number says nothing about quality. The eval is there to compare real models and prompt changes.
+It prints accuracy per category and language and the most common mistakes. The mock scores 100% because its rules were written for the same synthetic data, so that number says nothing about quality. The test is there to compare real models and prompt changes.
 
 ## Environment variables
 
@@ -120,7 +120,7 @@ server/
   store/       Store interface, Postgres and in-memory stores, schema.sql
   privacy/     redaction
   api/         dashboard endpoints
-  cli/         eval and smoke
+  cli/         accuracy test and smoke
 worker/        standalone worker process
 web/src/       React dashboard; one folder per component (Name.tsx, Name.module.css, Name.types.ts)
 tests/         mirrors the folders above; fixtures are real-shaped FreeSWITCH CDR samples

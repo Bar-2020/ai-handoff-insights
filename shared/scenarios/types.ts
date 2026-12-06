@@ -24,7 +24,7 @@ export interface ScenarioTemplate {
   lines: LineTemplate[];
 }
 
-/** Ground truth for the eval. Only for calls the AI did not finish. */
+/** Ground truth for the accuracy test. Only for calls the AI did not finish. */
 export interface ScenarioLabel {
   category: FailureCategory;
   topic: Topic;

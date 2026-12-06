@@ -14,7 +14,7 @@
     "dev:freeswitch": "tsx simulator/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
-    "eval": "tsx server/cli/eval.ts",
+    "test:accuracy": "tsx server/cli/accuracy.ts",
     "smoke": "tsx server/cli/smoke.ts",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",

@@ -1,11 +1,11 @@
 import { parseArgs } from 'node:util';
 import { buildProviders } from '../analysis/providers/registry.js';
 import { loadConfig } from '../config.js';
-import { buildEvalCases, formatReport, runEval, summarize } from './evalRunner.js';
+import { buildEvalCases, formatReport, runEval, summarize } from './accuracyRunner.js';
 
 /**
  * Measures a provider against the ground-truth labels of the synthetic calls.
- *   npm run eval -- --provider gemini --count 100
+ *   npm run test:accuracy -- --provider gemini --count 100
  */
 const { values } = parseArgs({
   options: {
