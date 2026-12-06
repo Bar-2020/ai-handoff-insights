@@ -111,7 +111,7 @@ freeswitch-sim ──HTTP mod_json_cdr──▶ ┌─────────�
 ## Folders
 
 ```
-shared/        types, failure taxonomy, synthetic call scenarios (he/en/ar)
+shared/        types, failure taxonomy, synthetic call scenarios (Hebrew and English)
 simulator/     FreeSWITCH simulator (mod_json_cdr POSTs) and AI bot transcripts
 server/
   ingest/      HTTP routes, FreeSWITCH CDR parser
@@ -133,7 +133,7 @@ tests/         mirrors the folders above; fixtures are real-shaped FreeSWITCH CD
 ## All decisions
 
 - **Insights on calls, not live help.** The problem is "why does the AI fail", which needs many calls, not one. Batch analysis after the call is cheaper, can use the full transcript and never adds latency to a live call.
-- **Transcripts from the AI agent, not from audio.** The AI agent already turns speech into text to talk to the caller. Reusing its text avoids a second speech-to-text pass, which is the weakest part of any Hebrew and Arabic voice pipeline.
+- **Transcripts from the AI agent, not from audio.** The AI agent already turns speech into text to talk to the caller. Reusing its text avoids a second speech-to-text pass, which is the weakest part of any Hebrew voice pipeline.
 - **A simulator instead of a real PBX.** A real FreeSWITCH with an AI agent needs SIP clients, audio and a bot. The simulator sends what FreeSWITCH sends (`mod_json_cdr` bodies over HTTP), and the parser was tested on that format, so connecting a real FreeSWITCH is configuration, not code.
 - **FreeSWITCH only.** The brief names FreeSWITCH and Asterisk, and both do the same job here. FreeSWITCH sends each finished call as a plain HTTP request. Asterisk needs a live TCP login (AMI) that the app keeps open and reconnects, with several events per call to stitch together. Supporting both added that second path and a second simulator without changing what the feature shows. Everything after ingest works on one `CallRecord`, so adding Asterisk later is one ingest module.
 - **BullMQ on Redis for jobs.** Workers wait on Redis and get jobs pushed, with no polling. The call id is the job id, so a call is never queued twice; retries, backoff, stalled-job recovery and the failed list come built in. Postgres still holds all data. Because the call and its job are written to two systems, a sweep every 5 minutes re-queues any failed call that has a transcript but no insight.
@@ -143,6 +143,7 @@ tests/         mirrors the folders above; fixtures are real-shaped FreeSWITCH CD
 - **Planned vs avoidable.** "Policy requires a human" and "caller asked for a human" are by design. Mixing them with real failures hides the fixable part, so they are marked and kept out of the fixes.
 - **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard and stored, and each insight records which model wrote it.
 - **AI agent profiles.** Calls carry the agent profile that answered them (the `ai_agent` channel variable). Every panel filters by agent and one panel compares them, because a small model for home customers and a large one for business customers fail in different ways.
+- **Hebrew and English calls.** Omnitelecom's AI agents speak Hebrew, so the synthetic calls are 70% Hebrew and 30% English. That shows the part that matters: quotes stay in the caller's language and right to left, while labels and gaps are in English so they can be counted. A third language (Arabic was in an earlier version) added scripts to read without showing anything new.
 - **Share bar, not a pie.** The share of reasons is one bar of the top five plus the rest. Lengths on one line are easier to compare than angles, and colors stay tied to the reason, not its rank.
 - **Polling, not push.** The numbers change every few minutes. Polling every 2 minutes is simpler than WebSockets and pauses with the tab.
 

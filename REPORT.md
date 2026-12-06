@@ -95,6 +95,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 | Post-call wrap-up, then live agent tips | Both depend on Hebrew and Arabic speech-to-text on phone audio | Use the AI agent's own transcript, after the call |
 | A real Asterisk in Docker placing test calls | Heaviest option, and hard to verify without telecom knowledge | Simulators that send the real record formats over the real protocols |
 | Simulating both FreeSWITCH and Asterisk, as the brief names both | Two ingest paths and two simulators for the same data: more to read, nothing new to show | FreeSWITCH only. Everything after ingest uses one call record, so Asterisk is one ingest module away |
+| Synthetic calls in Hebrew, English and Arabic | Arabic showed nothing Hebrew did not, and added a third copy of every script | Hebrew and English. Hebrew is what Omnitelecom's agents speak; English keeps it readable for everyone |
 | A pie chart of reasons | Angles are hard to compare | A share bar of the top five plus the rest, next to the ranked list |
 | Job queue in Postgres (`SKIP LOCKED`, workers polling) | Workers ask for work on a timer | BullMQ on Redis: jobs are pushed, call id is the job id, plus a sweep that re-queues anything missed |
 | AI agent configurations in scope | More complete, less clear | First removed; then added back as a light version (agent profile on every call, a filter and a comparison panel). Judging failures against each configuration stays future work |
@@ -122,12 +123,12 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 ### What I built
 
 - A FreeSWITCH simulator that posts `mod_json_cdr` records over HTTP (form-encoded or JSON, Basic auth, with `mod_callcenter` variables).
-- A simulated AI voice agent that sends each transcript to the app, in Hebrew (60%), English (30%) or Arabic (10%), for a fictional internet provider, "NetLine". Two agent profiles answer the calls: `residential` (small model, 70% of traffic) and `business` (large model, 30%), each with its own weak spots.
+- A simulated AI voice agent that sends each transcript to the app, in Hebrew (70%) or English (30%), for a fictional internet provider, "NetLine". Two agent profiles answer the calls: `residential` (small model, 70% of traffic) and `business` (large model, 30%), each with its own weak spots.
 - The app: ingest and normalization, idempotent storage in Postgres, a BullMQ job per unfinished call, the summary scheduler, the API and the dashboard.
 - Workers that redact, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and mock providers, switchable from the dashboard.
 - `npm run eval` (accuracy against labels) and `npm run smoke` (checks a running stack).
-- 201 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
+- 190 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
 
 ### Real versus simulated
 

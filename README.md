@@ -44,7 +44,7 @@ AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) �
 ## Key decisions
 
 - **After the call, not live.** Finding why the AI fails takes many calls. Batch analysis is cheaper and adds no latency to calls.
-- **The AI agent's own transcripts.** No second speech-to-text pass on Hebrew and Arabic phone audio.
+- **The AI agent's own transcripts.** No second speech-to-text pass on Hebrew phone audio.
 - **A simulator that uses the real format** (`mod_json_cdr`). Connecting a real FreeSWITCH is configuration, not code.
 - **FreeSWITCH only.** Asterisk does the same job but needs a live connection to read calls. Supporting both added complexity without changing what the feature shows.
 - **The LLM labels, code counts.** Every number is counted in code, and every quote must appear in the call.
