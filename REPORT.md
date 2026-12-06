@@ -30,10 +30,10 @@ When an AI agent cannot finish a call, the call goes to a human or the caller ha
 
 ## 2. Feature definition
 
-**What it is.** A background service plus a dashboard. Every call the AI agent did not finish is analyzed once, after it ends. An LLM reads the redacted transcript and picks one failure category, a topic, the turn where it went wrong and a word-for-word quote. Code counts the results and the dashboard shows:
+**What it is.** A background service plus a dashboard. Every call the AI agent did not finish is analyzed once, after it ends. An LLM reads the redacted transcript and picks one failure category, a topic, the turn where it went wrong and a word-for-word quote, and names the specific gap in a short phrase, such as "Price of the 1 Gbps fiber plan". Code counts the results and the dashboard shows:
 
 - KPIs against the previous period: containment rate, handoffs per 100 calls, human time after handoff, share of avoidable handoffs.
-- A ranked list of reasons, each marked planned or avoidable, with its change, topics and real quotes.
+- A ranked list of reasons, each marked planned or avoidable, with its change, topics and real quotes. Opening a reason lists its specific gaps with a call count each, for example which prices or which areas the AI did not know.
 - The share of handoffs by reason, the containment trend, and a comparison of AI agent profiles.
 - "What to fix first": up to five actions, worded by the model, with counted calls, human time and an example call.
 - Every number opens the calls behind it, down to the transcript with the failing turn marked.
@@ -98,6 +98,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 | A pie chart of reasons | Angles are hard to compare | A share bar of the top five plus the rest, next to the ranked list |
 | Job queue in Postgres (`SKIP LOCKED`, workers polling) | Workers ask for work on a timer | BullMQ on Redis: jobs are pushed, call id is the job id, plus a sweep that re-queues anything missed |
 | AI agent configurations in scope | More complete, less clear | First removed; then added back as a light version (agent profile on every call, a filter and a comparison panel). Judging failures against each configuration stays future work |
+| One label per reason, such as "missing knowledge" | Tells the manager what kind of problem it is, not what to add | The model also names the specific gap. Code counts calls per gap, so each reason opens to a list like "Price of the 500 Mbps plan: 103 calls" |
 | Fetching Omnitelecom's pages directly | Blocked from the environment | Used search results, and said so in this report |
 
 ## 5. Decision making
@@ -203,6 +204,7 @@ Phone numbers, ids and emails are masked before the transcript leaves for the mo
 | Share of answers rejected by validation | Rising means the prompt or model is drifting |
 | Share of insights marked "other" | Rising means the category list is missing something |
 | Precision of the top fix | Does the manager agree it is the main cause? |
+| Gap wording | How often the same gap gets different wording, which splits its count |
 
 ### Does it run? (operational metrics)
 
@@ -235,6 +237,7 @@ Time from call end to insight, job failure rate, retries per job, LLM cost per a
 - The live LLM path was not run, only tested with stubs.
 - 8 categories and 8 topics are fixed for an internet provider. Another business would need its own topics.
 - One reason per call. Real calls sometimes fail for two.
+- Gaps are counted by their exact wording. The prompt asks for plain, repeatable phrases and code ignores case and spacing, but a real model will sometimes word the same gap two ways, which splits its count. With more time, similar gaps would be merged by a second model pass or by text embeddings.
 - One quote per call. A failure often builds up over several lines (the AI asks the same thing again, or keeps missing what the caller means), and one sentence can't show that. With more time, the model would mark the whole stretch, from the first bad line to the transfer, and give a few quotes from it, each still checked against the transcript.
 - The dashboard has no login or tenants.
 

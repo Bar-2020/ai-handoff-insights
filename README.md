@@ -38,8 +38,8 @@ AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) �
 
 1. Call records and transcripts are stored by call id, so resent data changes nothing.
 2. Each call the AI did not finish becomes one job.
-3. A worker masks personal data and asks the model for a reason, topic, turn and quote. An answer whose quote is not in the transcript is rejected. After 3 failed attempts the call is listed with a Retry button.
-4. Code counts the results. The dashboard refreshes every 2 minutes.
+3. A worker masks personal data and asks the model for a reason, topic, turn, quote and the specific gap (for example "Price of the 1 Gbps fiber plan"). An answer whose quote is not in the transcript is rejected. After 3 failed attempts the call is listed with a Retry button.
+4. Code counts the results. Each reason on the dashboard opens to a list of its specific gaps with a call count each, so "missing knowledge" becomes "which prices, which areas". The dashboard refreshes every 2 minutes.
 
 ## Key decisions
 
