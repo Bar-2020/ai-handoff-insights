@@ -1,6 +1,6 @@
 # AI Handoff Insights: discovery report
 
-Omnitelecom's tokomni now answers calls with Hebrew AI voice agents that pass the caller to a human when they cannot finish. This prototype tells the contact-center manager why that happens, which reasons cost the most human time, and what to fix first. It reads the call records FreeSWITCH and Asterisk already produce and the AI agent's own transcripts, labels every unfinished call with an LLM, and counts the results in code.
+Omnitelecom's tokomni now answers calls with Hebrew AI voice agents that pass the caller to a human when they cannot finish. This prototype tells the contact-center manager why that happens, which reasons cost the most human time, and what to fix first. It reads the call records FreeSWITCH already produces and the AI agent's own transcripts, labels every unfinished call with an LLM, and counts the results in code.
 
 How to run it is in the [README](README.md).
 
@@ -62,11 +62,11 @@ When an AI agent cannot finish a call, the call goes to a human or the caller ha
 ### How I used them
 
 1. **Exploring.** I gave the assistant the brief and asked for problems in each area, then pushed back on each idea's weak point (speech-to-text quality, fraud patterns that need data I do not have).
-2. **Researching.** I asked it to look up Omnitelecom online and to pick the handoff idea only if the product they launched actually needs it. It also looked up how real FreeSWITCH and Asterisk report calls (`mod_json_cdr`, `mod_callcenter` variables, `cdr_manager` and queue events on AMI), so the simulators and parsers use the real formats.
+2. **Researching.** I asked it to look up Omnitelecom online and to pick the handoff idea only if the product they launched actually needs it. It also looked up how a real FreeSWITCH reports calls (`mod_json_cdr` and the `mod_callcenter` variables), so the simulator and parser use the real format.
 3. **Designing.** I worked in plan mode and rejected the plan several times with design questions: how to test it without a real phone system, how workers can run safely in parallel, why a Postgres queue and not RabbitMQ, how to handle different AI agent configurations. Each answer changed the plan.
 4. **Building.** The assistant wrote the code in small commits, each with tests. I set the rules: TypeScript on both sides, React with Vite, one folder per component with separate style and types files, simple npm commands, Docker up and down.
 5. **Checking.** It ran the whole stack in Docker, scaled workers to 3, restarted it, and took screenshots of the dashboard to look for layout problems.
-6. **Reviewing.** At the end I asked for a review of every commit, the plan and the code. A code review pass found 12 bugs that the tests had missed, such as a FreeSWITCH record with only callflow times failing on Postgres, and an Asterisk login that could hang forever. Each fix came with a test. Checking the plan also showed that some types had drifted into code files, against my own rule.
+6. **Reviewing.** At the end I asked for a review of every commit, the plan and the code. A code review pass found 12 bugs that the tests had missed, such as a FreeSWITCH record with only callflow times failing on Postgres, and a model without a key failing every job. Each fix came with a test. Checking the plan also showed that some types had drifted into code files, against my own rule.
 
 ## 4. Prompts and iterations
 
@@ -83,7 +83,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 ### What worked
 
 - **Making the assistant defend the plan.** Challenging the design before any code (testing without a real phone system, safe parallel workers, a Postgres queue versus RabbitMQ) exposed weak spots early, such as the speech-to-text risk.
-- **Grounding in the real formats.** Searching for the real `mod_json_cdr` body and AMI events, then writing fixtures in those shapes, made the parsers testable and makes a real PBX a configuration change.
+- **Grounding in the real format.** Searching for the real `mod_json_cdr` body, then writing fixtures in that shape, made the parser testable and makes a real FreeSWITCH a configuration change.
 - **Not trusting the model's output.** Requiring a word-for-word quote, fixed lists and counted numbers turned the LLM into a labeler that can be checked, instead of a writer that can invent.
 - **Tests on every commit.** They caught real bugs: the mock's labels disagreed with a template's failure turn, BullMQ rejects `:` in job ids, and one test compared an all-time count with a 7-day count.
 - **Looking at screenshots.** The dataviz checks and real screenshots found a "-0.0 pts" change with a down arrow, badges wrapping onto a second line, the same quote shown three times, and a trend axis so tall that the line looked flat.
@@ -94,6 +94,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 | --- | --- | --- |
 | Post-call wrap-up, then live agent tips | Both depend on Hebrew and Arabic speech-to-text on phone audio | Use the AI agent's own transcript, after the call |
 | A real Asterisk in Docker placing test calls | Heaviest option, and hard to verify without telecom knowledge | Simulators that send the real record formats over the real protocols |
+| Simulating both FreeSWITCH and Asterisk, as the brief names both | Two ingest paths and two simulators for the same data: more to read, nothing new to show | FreeSWITCH only. Everything after ingest uses one call record, so Asterisk is one ingest module away |
 | A pie chart of reasons | Angles are hard to compare | A share bar of the top five plus the rest, next to the ranked list |
 | Job queue in Postgres (`SKIP LOCKED`, workers polling) | Workers ask for work on a timer | BullMQ on Redis: jobs are pushed, call id is the job id, plus a sweep that re-queues anything missed |
 | AI agent configurations in scope | More complete, less clear | First removed; then added back as a light version (agent profile on every call, a filter and a comparison panel). Judging failures against each configuration stays future work |
@@ -119,22 +120,22 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 
 ### What I built
 
-- Two PBX simulators. The FreeSWITCH one posts `mod_json_cdr` records over HTTP (form-encoded or JSON, Basic auth, with `mod_callcenter` variables). The Asterisk one is an AMI server on TCP that the app logs in to; it emits `Cdr` and queue events (`QueueCallerJoin`, `AgentConnect`, `AgentComplete`, `QueueCallerAbandon`) in the real "Key: Value" framing.
+- A FreeSWITCH simulator that posts `mod_json_cdr` records over HTTP (form-encoded or JSON, Basic auth, with `mod_callcenter` variables).
 - A simulated AI voice agent that sends each transcript to the app, in Hebrew (60%), English (30%) or Arabic (10%), for a fictional internet provider, "NetLine". Two agent profiles answer the calls: `residential` (small model, 70% of traffic) and `business` (large model, 30%), each with its own weak spots.
 - The app: ingest and normalization, idempotent storage in Postgres, a BullMQ job per unfinished call, the summary scheduler, the API and the dashboard.
 - Workers that redact, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and mock providers, switchable from the dashboard.
 - `npm run eval` (accuracy against labels) and `npm run smoke` (checks a running stack).
-- 218 tests: parsers on real-shaped samples, the AMI client against the AMI server over TCP, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with both simulators, and the React components.
+- 196 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end with the simulator, and the React components.
 
 ### Real versus simulated
 
 | Part | Status |
 | --- | --- |
-| FreeSWITCH, Asterisk | **Simulated.** They send the real formats over the real protocols. No SIP, no audio |
+| FreeSWITCH | **Simulated.** It sends the real format over the real protocol. No SIP, no audio |
 | AI voice agent and its transcripts | **Simulated.** 14 scripted conversation templates with filled-in details and ground-truth labels. Real calls are longer and messier |
 | Calls, traffic, the company "NetLine" | **Synthetic.** Seeded, so the expected top reasons are known (fiber prices, then refunds, then misunderstandings) |
-| Ingest, parsing, storage, queue, workers, retries | **Real.** Run in Docker with Postgres and Redis, 3 workers: 2,722 calls analyzed exactly once (919, 905 and 898 per worker); data survived a restart |
+| Ingest, parsing, storage, queue, workers, retries | **Real.** Run in Docker with Postgres and Redis, 3 workers: 1,263 calls analyzed exactly once (415, 430 and 418 per worker); data survived a restart |
 | LLM calls (Gemini, OpenAI-compatible) | **Real code, not run live here.** Tested with stubbed responses. A key is needed to run them |
 | Default analysis | **Rules (mock).** Matches keywords written for the synthetic data, so its 100% eval score means nothing |
 | Redaction, validation, aggregation, summary number check | **Real** |
@@ -146,11 +147,9 @@ Choices inside the feature are listed in [docs/details.md](docs/details.md) unde
 flowchart LR
   subgraph PBX[Customer telephony]
     FS[FreeSWITCH<br/>mod_json_cdr]
-    AST[Asterisk<br/>AMI cdr_manager + queue events]
     BOT[AI voice agent service]
   end
   FS -- HTTP POST per call --> APP
-  APP -- AMI login, TCP 5038 --> AST
   BOT -- HTTP transcript --> APP
   APP[App: ingest, API, dashboard,<br/>summary scheduler] -- upsert --> PG[(Postgres)]
   APP -- one job per unfinished call --> RQ[(Redis / BullMQ)]
@@ -163,8 +162,7 @@ flowchart LR
 ### How it fits a real system
 
 - **FreeSWITCH** already posts a JSON record per call with `mod_json_cdr`. Pointing its `url` at the app is a config change.
-- **Asterisk** already emits CDR and queue events on AMI with `cdr_manager`. The app needs a read-only manager user.
-- **The AI agent service** already has the transcript, because it converts speech to text to hold the conversation. It needs one HTTP call at the end of its part, and must set `ai_outcome` and the agent profile on the channel or CDR.
+- **The AI agent service** already has the transcript, because it converts speech to text to hold the conversation. It needs one HTTP call at the end of its part, and must set `ai_outcome` and the agent profile on the channel.
 - Inside tokomni, the same flow would read from the platform's own call event bus instead of PBX hooks, and the dashboard would be a page in the existing product.
 
 ### Where it sits in the flow
@@ -248,10 +246,9 @@ Time from call end to insight, job failure rate, retries per job, LLM cost per a
 | Containment rate | Share of calls the AI finished without a human |
 | Planned handoff | A handoff by design, such as a policy that needs a person |
 | Avoidable (forced) handoff | A handoff because the AI could not do its job |
-| FreeSWITCH, Asterisk | Open-source phone switches that run call centers |
+| FreeSWITCH | An open-source phone switch that runs call centers |
 | CDR | Call detail record: the record a phone switch writes for each call |
 | `mod_json_cdr` | FreeSWITCH module that posts each CDR as JSON over HTTP |
 | `mod_callcenter` | FreeSWITCH module for call queues and agents |
-| AMI | Asterisk Manager Interface: a TCP connection that streams events |
 | BullMQ | A job queue library on top of Redis |
 | LLM | Large language model |

@@ -1,8 +1,8 @@
 # AI Handoff Insights
 
-Shows a contact-center manager why AI voice agents hand calls to humans, and what to fix first. It reads FreeSWITCH and Asterisk call records and the AI agent's transcripts. An LLM labels every call the AI did not finish, and code counts the results.
+Shows a contact-center manager why AI voice agents hand calls to humans, and what to fix first. It reads FreeSWITCH call records and the AI agent's transcripts. An LLM labels every call the AI did not finish, and code counts the results.
 
-Built for an AI product discovery assignment. The PBXs and the AI agent are simulated; everything after the ingest endpoints is real. The write-up is in [REPORT.md](REPORT.md). Settings, real PBX setup, the API and all decisions are in [docs/details.md](docs/details.md).
+Built for an AI product discovery assignment. FreeSWITCH and the AI agent are simulated; everything after the ingest endpoints is real. The write-up is in [REPORT.md](REPORT.md). Settings, real FreeSWITCH setup, the API and all decisions are in [docs/details.md](docs/details.md).
 
 ![Dashboard](docs/images/dashboard-light.png)
 
@@ -11,12 +11,12 @@ Built for an AI product discovery assignment. The PBXs and the AI agent are simu
 You need Node 22, and Docker for the full stack.
 
 ```bash
-npm run docker:up     # Postgres, Redis, app, worker, FreeSWITCH and Asterisk simulators
+npm run docker:up     # Postgres, Redis, app, worker, FreeSWITCH simulator
 npm run smoke         # checks the running stack
 npm run docker:down
 ```
 
-Open http://localhost:3000. The simulators send 14 days of past calls, then new calls every minute.
+Open http://localhost:3000. The simulator sends 14 days of past calls, then new calls every minute.
 
 Without Docker, everything runs in memory:
 
@@ -31,9 +31,9 @@ The default model is offline rules, so no key is needed. To use Gemini, OpenAI o
 ## How it works
 
 ```
-FreeSWITCH  ──HTTP──▶ ┌─────┐ ──▶ Postgres
-Asterisk   ◀──AMI──── │ app │
-AI agent    ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) ──▶ workers x N ──▶ LLM
+FreeSWITCH ──HTTP──▶ ┌─────┐ ──▶ Postgres
+                     │ app │
+AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) ──▶ workers x N ──▶ LLM
 ```
 
 1. Call records and transcripts are stored by call id, so resent data changes nothing.
@@ -45,7 +45,8 @@ AI agent    ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) �
 
 - **After the call, not live.** Finding why the AI fails takes many calls. Batch analysis is cheaper and adds no latency to calls.
 - **The AI agent's own transcripts.** No second speech-to-text pass on Hebrew and Arabic phone audio.
-- **Simulators that use the real formats** (`mod_json_cdr`, AMI). Connecting a real PBX is configuration, not code.
+- **A simulator that uses the real format** (`mod_json_cdr`). Connecting a real FreeSWITCH is configuration, not code.
+- **FreeSWITCH only.** Asterisk does the same job but needs a live connection to read calls. Supporting both added complexity without changing what the feature shows.
 - **The LLM labels, code counts.** Every number is counted in code, and every quote must appear in the call.
 - **Planned vs avoidable handoffs.** Calls that must go to a human by policy are kept apart from real failures.
 - **BullMQ.** Jobs are pushed to workers, and the call id is the job id, so no call is analyzed twice.
