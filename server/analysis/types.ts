@@ -62,6 +62,12 @@ export interface Window {
   previousFrom: Date;
 }
 
+/** Calls seen so far for one gap, and the newest of them. */
+export interface GapTally {
+  count: number;
+  newest: CallInsight;
+}
+
 export interface PeriodData {
   calls: CallRecord[];
   insights: CallInsight[];

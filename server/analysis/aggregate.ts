@@ -2,7 +2,7 @@ import { aiFinished, FAILURE_CATEGORIES, handoffTypeOf, isHandoff } from '../../
 import type { AgentRow, InsightsResponse, Kpis, ReasonDetail, ReasonRow, TrendPoint } from '../../shared/types/api.types.js';
 import type { CallRecord } from '../../shared/types/call.types.js';
 import type { CallInsight, TimeRange, Topic } from '../../shared/types/insight.types.js';
-import type { AggregateInput, PeriodData, SummaryGroup, Window } from './types.js';
+import type { AggregateInput, GapTally, PeriodData, SummaryGroup, Window } from './types.js';
 
 const RANGE_MS: Record<TimeRange, number> = { '24h': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000 };
 
@@ -49,16 +49,20 @@ function countBy<T, K extends string>(items: T[], key: (item: T) => K): Map<K, n
  * ignoring case and spacing; insights stored before details existed are left out.
  */
 export function computeDetails(group: CallInsight[], limit = 8): ReasonDetail[] {
-  const byKey = new Map<string, CallInsight[]>();
+  // One pass: a count and the newest insight per gap.
+  const byKey = new Map<string, GapTally>();
   for (const insight of group) {
     const key = insight.detail.replace(/\s+/g, ' ').trim().toLowerCase();
-    if (key) byKey.set(key, [...(byKey.get(key) ?? []), insight]);
+    if (!key) continue;
+    const seen = byKey.get(key);
+    if (!seen) byKey.set(key, { count: 1, newest: insight });
+    else {
+      seen.count += 1;
+      if (insight.analyzedAt > seen.newest.analyzedAt) seen.newest = insight;
+    }
   }
   return [...byKey.values()]
-    .map((same) => {
-      const newest = same.reduce((a, b) => (b.analyzedAt > a.analyzedAt ? b : a));
-      return { detail: newest.detail, count: same.length, share: ratio(same.length, group.length), exampleCallId: newest.callId };
-    })
+    .map(({ count, newest }) => ({ detail: newest.detail, count, share: ratio(count, group.length), exampleCallId: newest.callId }))
     .sort((a, b) => b.count - a.count || a.detail.localeCompare(b.detail))
     .slice(0, limit);
 }
