@@ -6,24 +6,24 @@ import { withDetails } from '../summary.js';
 import type { AnalyzeInput, SummaryDraft, SummaryInput } from '../types.js';
 import type { InsightProvider } from './types.js';
 
-/** Phrases in Hebrew, English and Arabic. Tuned to the synthetic scenarios; real calls need an LLM. */
+/** Phrases in Hebrew and English. Tuned to the synthetic scenarios; real calls need an LLM. */
 const BOT_PHRASES: Array<[FailureCategory, string[]]> = [
-  ['policy_required', ['must be handled by a representative', 'מטופל על ידי נציג בלבד', 'من قبل ممثل خدمة فقط']],
-  ['missing_action', ['not able to', "can't book", 'אין לי אפשרות', 'لا أستطيع']],
-  ['missing_knowledge', ["don't have", 'אין לי', 'ليست لدي']],
+  ['policy_required', ['must be handled by a representative', 'מטופל על ידי נציג בלבד']],
+  ['missing_action', ['not able to', "can't book", 'אין לי אפשרות']],
+  ['missing_knowledge', ["don't have", 'אין לי']],
 ];
-const MISUNDERSTOOD = ["no, i don't want", "that's not what i", 'לא, אני לא רוצה', 'لا، لا أريد'];
-const UPSET = ['sick of', 'not explaining this', 'נמאס', 'سئمت'];
-const ASKS_FOR_HUMAN = ['representative', 'human', 'person', 'נציג', 'בן אדם', 'ممثل', 'موظف', 'شخص'];
+const MISUNDERSTOOD = ["no, i don't want", "that's not what i", 'לא, אני לא רוצה'];
+const UPSET = ['sick of', 'not explaining this', 'נמאס'];
+const ASKS_FOR_HUMAN = ['representative', 'human', 'person', 'נציג', 'בן אדם'];
 
 const TOPIC_PHRASES: Array<[Topic, string[]]> = [
-  ['moving_address', ['moving', 'עובר', 'سأنتقل']],
-  ['cancellation', ['cancel my', 'לבטל', 'إلغاء']],
-  ['technician_appointment', ['technician', 'טכנאי', 'فني']],
-  ['billing_refund', ['charged', 'refund', 'bill', 'חויבתי', 'מחייבים', 'חשבון', 'החזר', 'خصم', 'فاتورتي', 'استرداد']],
-  ['fiber_prices', ['fiber plan', 'price', 'חבילת הסיבים', 'מחיר', 'باقة الألياف', 'سعر']],
-  ['router_setup', ['router', 'wi-fi', 'ראוטר', 'וויי פיי', 'الراوتر', 'الواي فاي']],
-  ['internet_outage', ['internet', 'outage', 'האינטרנט', 'תקלה', 'الإنترنت', 'عطل']],
+  ['moving_address', ['moving', 'עובר']],
+  ['cancellation', ['cancel my', 'לבטל']],
+  ['technician_appointment', ['technician', 'טכנאי']],
+  ['billing_refund', ['charged', 'refund', 'bill', 'חויבתי', 'מחייבים', 'חשבון', 'החזר']],
+  ['fiber_prices', ['fiber plan', 'price', 'חבילת הסיבים', 'מחיר']],
+  ['router_setup', ['router', 'wi-fi', 'ראוטר', 'וויי פיי']],
+  ['internet_outage', ['internet', 'outage', 'האינטרנט', 'תקלה']],
 ];
 
 const FIXES: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
@@ -55,7 +55,7 @@ const DETAILS: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
 /** Finds a filler value (in any language) in the call and returns its English form. */
 function englishValue(kind: 'speed' | 'city', text: string): string | null {
   const values = FILLERS[kind];
-  for (const language of ['he', 'ar', 'en'] as const) {
+  for (const language of ['he', 'en'] as const) {
     const index = values[language].findIndex((value) => text.includes(value));
     if (index >= 0) return values.en[index] ?? null;
   }

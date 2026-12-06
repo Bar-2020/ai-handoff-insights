@@ -7,7 +7,7 @@ export const transcriptPayloadSchema = z.object({
   pbx: z.literal('freeswitch'),
   /** FreeSWITCH channel uuid. */
   callId: z.string().min(1).max(128),
-  language: z.enum(['he', 'en', 'ar']),
+  language: z.enum(['he', 'en']),
   agentId: z.string().min(1).max(64).default('unknown'),
   agentModel: z.string().max(128).default('unknown'),
   botVersion: z.string().max(64).default('unknown'),

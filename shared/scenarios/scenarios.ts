@@ -4,14 +4,13 @@ import { FILLERS, SCENARIO_TEMPLATES } from './templates.js';
 import type { GeneratedScenario, Rng, ScenarioTemplate } from './types.js';
 
 /** Expected caller mix for an Israeli contact center. */
-export const LANGUAGE_WEIGHTS: Record<Language, number> = { he: 0.6, en: 0.3, ar: 0.1 };
+export const LANGUAGE_WEIGHTS: Record<Language, number> = { he: 0.7, en: 0.3 };
 
 const LANGUAGES = Object.keys(LANGUAGE_WEIGHTS) as Language[];
 
 function amount(rng: Rng, language: Language): string {
   const value = between(rng, 69, 249);
   if (language === 'he') return `${value} ש"ח`;
-  if (language === 'ar') return `${value} شيكل`;
   return `₪${value}`;
 }
 

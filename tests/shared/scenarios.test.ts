@@ -34,7 +34,7 @@ describe('scenarios', () => {
       if (scenario.language === 'he') hebrew++;
       if (scenario.ending === 'resolved') resolved++;
     }
-    expect(hebrew / total).toBeCloseTo(0.6, 1);
+    expect(hebrew / total).toBeCloseTo(0.7, 1);
     expect(resolved / total).toBeGreaterThan(0.2);
     expect(resolved / total).toBeLessThan(0.3);
   });

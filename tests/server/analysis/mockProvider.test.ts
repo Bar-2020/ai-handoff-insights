@@ -30,7 +30,7 @@ describe('MockProvider', () => {
   });
 
   it('names the specific gap in English, whatever the call language', async () => {
-    for (const language of ['he', 'en', 'ar'] as const) {
+    for (const language of ['he', 'en'] as const) {
       const draft = (await provider.analyzeCall(inputFor('fiber_prices_missing_knowledge', language))) as { detail: string };
       expect(draft.detail).toMatch(/^Price of the (500 Mbps|1 Gbps|2\.5 Gbps) fiber plan$/);
       const coverage = (await provider.analyzeCall(inputFor('moving_coverage_hangup', language))) as { detail: string };
@@ -39,7 +39,7 @@ describe('MockProvider', () => {
   });
 
   for (const template of SCENARIO_TEMPLATES.filter((t) => t.category)) {
-    for (const language of ['he', 'en', 'ar'] as const) {
+    for (const language of ['he', 'en'] as const) {
       it(`labels ${template.id} in ${language}`, async () => {
         const draft = (await provider.analyzeCall(inputFor(template.id, language))) as Record<string, unknown>;
         expect(draft).toMatchObject({ category: template.category, topic: template.topic, failureTurn: template.failureTurn });
@@ -48,7 +48,7 @@ describe('MockProvider', () => {
   }
 
   it('quotes the failure turn verbatim', async () => {
-    const input = inputFor('refund_missing_action', 'ar');
+    const input = inputFor('refund_missing_action', 'he');
     const draft = (await provider.analyzeCall(input)) as { failureTurn: number; evidenceQuote: string };
     expect(input.turns[draft.failureTurn]?.text).toContain(draft.evidenceQuote);
   });

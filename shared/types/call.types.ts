@@ -11,7 +11,7 @@ export type CallOutcome =
   | 'handoff_abandoned' // moved to a human queue, caller hung up while waiting
   | 'abandoned_ai'; // caller hung up while still talking to the AI
 
-export type Language = 'he' | 'en' | 'ar';
+export type Language = 'he' | 'en';
 
 export type Speaker = 'bot' | 'caller';
 
