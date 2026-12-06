@@ -4,8 +4,8 @@ import type { TranscriptPayload } from './types.js';
 
 /** What the AI agent service POSTs when the bot's part of a call ends. */
 export const transcriptPayloadSchema = z.object({
-  pbx: z.enum(['freeswitch', 'asterisk']),
-  /** FreeSWITCH channel uuid or Asterisk UniqueID. */
+  pbx: z.literal('freeswitch'),
+  /** FreeSWITCH channel uuid. */
   callId: z.string().min(1).max(128),
   language: z.enum(['he', 'en', 'ar']),
   agentId: z.string().min(1).max(64).default('unknown'),

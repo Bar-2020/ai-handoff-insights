@@ -15,9 +15,4 @@ describe('loadConfig', () => {
   it('refuses Redis without a shared database', () => {
     expect(() => loadConfig({ REDIS_URL: 'redis://y' })).toThrow(/DATABASE_URL/);
   });
-
-  it('connects to Asterisk only when AMI_HOST is set', () => {
-    expect(loadConfig({}).ami).toBeNull();
-    expect(loadConfig({ AMI_HOST: 'asterisk' }).ami).toMatchObject({ host: 'asterisk', port: 5038 });
-  });
 });

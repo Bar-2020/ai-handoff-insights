@@ -138,7 +138,7 @@ function CallView({ detail, onRetry }: CallViewProps) {
       )}
 
       <details className={styles.raw}>
-        <summary>Raw call record ({call.pbx === 'freeswitch' ? 'mod_json_cdr variables' : 'AMI fields'})</summary>
+        <summary>Raw call record (mod_json_cdr variables)</summary>
         <table>
           <tbody>
             {Object.entries(call.raw).map(([key, value]) => (

@@ -3,10 +3,8 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../../shared/scenarios/random.js';
-import { AsteriskCallTracker } from '../../../server/ingest/asteriskEvents.js';
 import { runSmoke } from '../../../server/cli/smokeRunner.js';
 import { buildTranscriptPayload } from '../../../simulator/aiBot.js';
-import { buildAmiEvents } from '../../../simulator/asterisk/amiEvents.js';
 import { createSimCall } from '../../../simulator/callModel.js';
 import { buildFreeswitchCdr, encodeCdr } from '../../../simulator/freeswitch/cdrBuilder.js';
 import { TEST_TOKEN, createTestApp } from '../../helpers/app.js';
@@ -20,24 +18,15 @@ function listen(app: ReturnType<typeof createTestApp>['app']): string {
 }
 
 describe('smoke', () => {
-  it('passes once both PBXs send calls and the worker has analyzed them', async () => {
+  it('passes once calls arrive and the worker has analyzed them', async () => {
     const ctx = createTestApp({ worker: true });
     const rng = createRng(5);
-    const tracker = new AsteriskCallTracker();
     const recent = Math.floor(Date.now() / 1000) - 15 * 60;
     for (let i = 0; i < 20; i++) {
-      const pbx = i % 2 ? 'asterisk' : 'freeswitch';
-      const call = createSimCall({ pbx, rng, startedAt: recent });
+      const call = createSimCall({ rng, startedAt: recent });
       await request(ctx.app).post('/ingest/transcripts').set('Authorization', `Bearer ${TEST_TOKEN}`).send(buildTranscriptPayload(call));
-      if (pbx === 'freeswitch') {
-        const { body, contentType } = encodeCdr(buildFreeswitchCdr(call), 'json');
-        await request(ctx.app).post('/ingest/freeswitch/cdr').set('Authorization', `Bearer ${TEST_TOKEN}`).set('Content-Type', contentType).send(body);
-      } else {
-        for (const event of buildAmiEvents(call)) {
-          const record = tracker.handle(event);
-          if (record) await ctx.ingest.call(record);
-        }
-      }
+      const { body, contentType } = encodeCdr(buildFreeswitchCdr(call), 'json');
+      await request(ctx.app).post('/ingest/freeswitch/cdr').set('Authorization', `Bearer ${TEST_TOKEN}`).set('Content-Type', contentType).send(body);
     }
     await vi.waitFor(async () => expect((await ctx.queue.counts()).pending).toBe(0));
     await ctx.summaries.refreshAll();

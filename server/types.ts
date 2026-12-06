@@ -14,13 +14,6 @@ export interface AppDeps {
   summaries: SummaryControl;
 }
 
-export interface AmiConfig {
-  host: string;
-  port: number;
-  username: string;
-  secret: string;
-}
-
 export interface Config {
   port: number;
   /** Postgres. Without it, data lives in memory (fine for `npm run dev` and tests). */
@@ -33,8 +26,6 @@ export interface Config {
   workerConcurrency: number;
   /** Shared secret for /ingest. FreeSWITCH sends it as Basic auth, the AI agent service as Bearer. */
   ingestToken: string;
-  /** Asterisk manager connection. Null when AMI_HOST is not set. */
-  ami: AmiConfig | null;
   /** Provider used until someone picks another on the dashboard. */
   defaultProvider: string;
   /** How often the fixes summary is rewritten. */

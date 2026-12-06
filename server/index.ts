@@ -2,7 +2,6 @@ import { startAnalysisWorker } from '../worker/jobRunner.js';
 import { SummaryScheduler } from './analysis/summaryScheduler.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
-import { startAsteriskIngest } from './ingest/asteriskIngest.js';
 import { Ingest } from './jobs/enqueue.js';
 import { reconcile } from './jobs/reconcile.js';
 import { createRuntime, describeRuntime } from './runtime.js';
@@ -34,8 +33,6 @@ const sweep = () =>
 const sweepTimer = setInterval(sweep, RECONCILE_EVERY_MS);
 void sweep();
 
-const ami = config.ami ? startAsteriskIngest({ ...config.ami, log: console.log }, ingest) : null;
-
 const app = createApp({ config, store, queue, ingest, registry, summaries: scheduler });
 const server = app.listen(config.port, () => {
   console.log(`[app] listening on http://localhost:${config.port}`);
@@ -46,7 +43,6 @@ async function shutdown(signal: string): Promise<void> {
   server.close();
   scheduler.stop();
   clearInterval(sweepTimer);
-  ami?.stop();
   await worker?.close();
   await runtime.close();
   process.exit(0);

@@ -2,7 +2,7 @@ import { AI_AGENTS } from '../shared/scenarios/agents.js';
 import { between, pickWeighted } from '../shared/scenarios/random.js';
 import { generateScenario } from '../shared/scenarios/scenarios.js';
 import type { AiAgentProfile, Rng, ScenarioTemplate } from '../shared/scenarios/types.js';
-import type { CallOutcome, Pbx } from '../shared/types/call.types.js';
+import type { CallOutcome } from '../shared/types/call.types.js';
 import type { CreateCallOptions, SimCall, SimTurn } from './types.js';
 
 export const BOT_VERSION = 'netline-bot-2026.11';
@@ -13,15 +13,6 @@ const HUMAN_ANSWER_RATE = 0.8;
 function seededUuid(rng: Rng): string {
   const hex = Array.from({ length: 32 }, () => Math.floor(rng() * 16).toString(16)).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20)}`;
-}
-
-let asteriskSequence = 0;
-
-function nativeIdFor(pbx: Pbx, startedAt: number, rng: Rng): string {
-  if (pbx === 'freeswitch') return seededUuid(rng);
-  // Asterisk UniqueID: "<epoch>.<channel sequence>"
-  asteriskSequence += 1;
-  return `${startedAt}.${asteriskSequence}`;
 }
 
 function israeliMobile(rng: Rng): string {
@@ -42,7 +33,7 @@ function agentWeights(agent: AiAgentProfile, base: (template: ScenarioTemplate) 
   return (template: ScenarioTemplate) => base(template) * (agent.weightFactor[template.category ?? 'resolved'] ?? 1);
 }
 
-export function createSimCall({ pbx, rng, startedAt, weightOf = (t) => t.weight }: CreateCallOptions): SimCall {
+export function createSimCall({ rng, startedAt, weightOf = (t) => t.weight }: CreateCallOptions): SimCall {
   const aiAgent = pickWeighted(rng, AI_AGENTS, (a) => a.trafficShare);
   const scenario = generateScenario(rng, agentWeights(aiAgent, weightOf));
   const turns = timeTurns(scenario.turns, rng);
@@ -70,8 +61,8 @@ export function createSimCall({ pbx, rng, startedAt, weightOf = (t) => t.weight 
   }
 
   return {
-    pbx,
-    nativeId: nativeIdFor(pbx, startedAt, rng),
+    pbx: 'freeswitch',
+    nativeId: seededUuid(rng),
     callerNumber: israeliMobile(rng),
     destination: '1700500500',
     scenario,

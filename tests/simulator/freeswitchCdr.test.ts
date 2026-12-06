@@ -8,7 +8,7 @@ describe('FreeSWITCH simulator output', () => {
   it('parses back into the same call, in both encodings', () => {
     const rng = createRng(11);
     for (let i = 0; i < 200; i++) {
-      const sim = createSimCall({ pbx: 'freeswitch', rng, startedAt: 1_764_936_000 + i * 60 });
+      const sim = createSimCall({ rng, startedAt: 1_764_936_000 + i * 60 });
       for (const encoding of ['form', 'json'] as const) {
         const { body } = encodeCdr(buildFreeswitchCdr(sim), encoding);
         const result = mapFreeswitchCdr(readFreeswitchBody(body));

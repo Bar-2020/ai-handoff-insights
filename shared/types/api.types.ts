@@ -82,7 +82,6 @@ export interface LiveMinute {
 export interface StatsResponse {
   windowMinutes: number;
   perMinute: LiveMinute[];
-  byPbx: Record<Pbx, number>;
   jobs: JobCounts;
 }
 

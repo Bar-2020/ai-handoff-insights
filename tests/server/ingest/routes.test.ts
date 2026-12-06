@@ -50,8 +50,8 @@ describe('POST /ingest/freeswitch/cdr', () => {
 
 describe('POST /ingest/transcripts', () => {
   const payload = {
-    pbx: 'asterisk',
-    callId: '1764936000.42',
+    pbx: 'freeswitch',
+    callId: '2f1c9a4e-7b1d-4c2a-9e0f-5d6b7a8c9d0e',
     language: 'he',
     botVersion: 'netline-bot-2026.11',
     turns: [
@@ -63,8 +63,8 @@ describe('POST /ingest/transcripts', () => {
   it('stores the transcript under the PBX call id', async () => {
     const { app, store } = createTestApp();
     const res = await request(app).post('/ingest/transcripts').set('Authorization', `Bearer ${TEST_TOKEN}`).send(payload);
-    expect(res.body).toEqual({ callId: 'asterisk:1764936000.42', created: true, queued: false });
-    const transcript = await store.getTranscript('asterisk:1764936000.42');
+    expect(res.body).toEqual({ callId: 'freeswitch:2f1c9a4e-7b1d-4c2a-9e0f-5d6b7a8c9d0e', created: true, queued: false });
+    const transcript = await store.getTranscript('freeswitch:2f1c9a4e-7b1d-4c2a-9e0f-5d6b7a8c9d0e');
     expect(transcript?.turns[1]).toMatchObject({ index: 1, speaker: 'caller' });
   });
 

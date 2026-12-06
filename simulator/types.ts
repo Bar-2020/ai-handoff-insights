@@ -1,4 +1,3 @@
-import type { Socket } from 'node:net';
 import type { AiAgentProfile, GeneratedScenario, Rng, ScenarioTemplate } from '../shared/scenarios/types.js';
 import type { CallOutcome, Pbx } from '../shared/types/call.types.js';
 
@@ -9,7 +8,7 @@ export interface SimTurn {
   atSec: number;
 }
 
-/** A finished call with consistent timestamps (epoch seconds), ready to render as CDR or AMI events. */
+/** A finished call with consistent timestamps (epoch seconds), ready to render as a FreeSWITCH CDR. */
 export interface SimCall {
   pbx: Pbx;
   nativeId: string;
@@ -34,19 +33,14 @@ export interface SimCall {
 }
 
 export interface SimulatorOptions {
-  pbx: Pbx;
   ingestUrl: string;
   ingestToken: string;
   callsPerMinute: number;
   backfillDays: number;
   backfillPerDay: number;
   seed: number;
-  /** FreeSWITCH only: send `cdr=` form bodies (encode=true) or raw JSON. */
+  /** Send `cdr=` form bodies (encode=true) or raw JSON. */
   cdrEncoding: 'form' | 'json';
-  /** Asterisk only: manager port and credentials the app logs in with. */
-  amiPort: number;
-  amiUsername: string;
-  amiSecret: string;
 }
 
 export interface PostOptions {
@@ -63,26 +57,10 @@ export interface TranscriptSenderOptions {
 }
 
 export interface CreateCallOptions {
-  pbx: Pbx;
   rng: Rng;
   /** Epoch seconds. */
   startedAt: number;
   weightOf?: (template: ScenarioTemplate) => number;
-}
-
-export interface AmiServerOptions {
-  username: string;
-  secret: string;
-  /** Called after each successful login, e.g. to replay a backlog. */
-  onLogin?: () => void;
-  log?: (message: string) => void;
-}
-
-export interface AmiSession {
-  socket: Socket;
-  loggedIn: boolean;
-  /** Event classes this session asked for. "on" means all. */
-  classes: Set<string>;
 }
 
 export interface EncodedCdr {

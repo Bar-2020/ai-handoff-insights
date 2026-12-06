@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { formatChecks, runSmoke } from './smokeRunner.js';
 
 /**
- * Checks a running stack end to end: both PBXs send calls, workers analyze
+ * Checks a running stack end to end: FreeSWITCH sends calls, workers analyze
  * them and the dashboard API returns ranked reasons.
  *   npm run smoke -- --url http://localhost:3000 --timeout 180
  */

@@ -60,14 +60,6 @@ export function LiveIngest({ stats, className }: LiveIngestProps) {
           <dd>{formatCount(sum)}</dd>
         </div>
         <div>
-          <dt>FreeSWITCH</dt>
-          <dd>{formatCount(stats?.byPbx.freeswitch ?? 0)}</dd>
-        </div>
-        <div>
-          <dt>Asterisk</dt>
-          <dd>{formatCount(stats?.byPbx.asterisk ?? 0)}</dd>
-        </div>
-        <div>
           <dt>AI finished</dt>
           <dd>{formatCount(resolved)}</dd>
         </div>

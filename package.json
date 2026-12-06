@@ -2,17 +2,16 @@
   "name": "ai-handoff-insights",
   "version": "0.1.0",
   "private": true,
-  "description": "Finds out why AI voice agent calls end up with a human, from FreeSWITCH and Asterisk call records and transcripts.",
+  "description": "Finds out why AI voice agent calls end up with a human, from FreeSWITCH call records and transcripts.",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -k -n app,web,freeswitch,asterisk -c blue,magenta,green,yellow \"npm:dev:app\" \"npm:dev:web\" \"npm:dev:freeswitch\" \"npm:dev:asterisk\"",
+    "dev": "concurrently -k -n app,web,freeswitch -c blue,magenta,green \"npm:dev:app\" \"npm:dev:web\" \"npm:dev:freeswitch\"",
     "dev:app": "tsx watch --clear-screen=false --env-file=.env.dev server/index.ts",
     "dev:web": "vite --config web/vite.config.ts",
-    "dev:freeswitch": "tsx simulator/index.ts --pbx=freeswitch --backfill-days=14 --backfill-per-day=60",
-    "dev:asterisk": "tsx simulator/index.ts --pbx=asterisk --backfill-days=14 --backfill-per-day=60",
+    "dev:freeswitch": "tsx simulator/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "eval": "tsx server/cli/eval.ts",

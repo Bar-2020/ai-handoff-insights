@@ -8,7 +8,7 @@ describe('createSimCall', () => {
   it('keeps timestamps in order', () => {
     const rng = createRng(3);
     for (let i = 0; i < 300; i++) {
-      const call = createSimCall({ pbx: 'freeswitch', rng, startedAt: NOW });
+      const call = createSimCall({ rng, startedAt: NOW });
       expect(call.answeredAt).toBeGreaterThanOrEqual(call.startedAt);
       expect(call.aiEndedAt).toBeGreaterThan(call.answeredAt);
       expect(call.endedAt).toBeGreaterThanOrEqual(call.aiEndedAt);
@@ -19,7 +19,7 @@ describe('createSimCall', () => {
   it('matches the outcome to the scenario', () => {
     const rng = createRng(4);
     for (let i = 0; i < 300; i++) {
-      const call = createSimCall({ pbx: 'asterisk', rng, startedAt: NOW });
+      const call = createSimCall({ rng, startedAt: NOW });
       const { ending } = call.scenario;
       if (ending === 'resolved') expect(call.outcome).toBe('resolved');
       if (ending === 'hangup') expect(call.outcome).toBe('abandoned_ai');
@@ -28,10 +28,8 @@ describe('createSimCall', () => {
     }
   });
 
-  it('uses PBX-style ids', () => {
-    const rng = createRng(5);
-    expect(createSimCall({ pbx: 'freeswitch', rng, startedAt: NOW }).nativeId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(createSimCall({ pbx: 'asterisk', rng, startedAt: NOW }).nativeId).toMatch(/^1764936000\.\d+$/);
+  it('uses FreeSWITCH-style uuids', () => {
+    expect(createSimCall({ rng: createRng(5), startedAt: NOW }).nativeId).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
 
@@ -58,7 +56,7 @@ describe('AI agent profiles', () => {
     const misunderstood: Record<string, number> = { residential: 0, business: 0 };
     const total: Record<string, number> = { residential: 0, business: 0 };
     for (let i = 0; i < 6000; i++) {
-      const call = createSimCall({ pbx: 'freeswitch', rng, startedAt: NOW });
+      const call = createSimCall({ rng, startedAt: NOW });
       total[call.aiAgent.id]! += 1;
       if (call.scenario.label?.category === 'misunderstanding') misunderstood[call.aiAgent.id]! += 1;
     }

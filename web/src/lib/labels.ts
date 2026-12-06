@@ -7,4 +7,4 @@ export const OUTCOME_LABELS: Record<CallOutcome, string> = {
   abandoned_ai: 'Hung up on the AI',
 };
 
-export const PBX_LABELS = { freeswitch: 'FreeSWITCH', asterisk: 'Asterisk' } as const;
+export const PBX_LABELS = { freeswitch: 'FreeSWITCH' } as const;

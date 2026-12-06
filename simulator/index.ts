@@ -1,7 +1,5 @@
 import { createRng } from '../shared/scenarios/random.js';
 import { sendTranscript } from './aiBot.js';
-import { buildAmiEvents } from './asterisk/amiEvents.js';
-import { AmiServer } from './asterisk/amiServer.js';
 import { backfillStartTimes, createSimCall, endingAt, weightsAt } from './callModel.js';
 import { sendCdr } from './freeswitch/cdrSender.js';
 import { readOptions } from './options.js';
@@ -9,7 +7,7 @@ import type { SimCall } from './types.js';
 
 const options = readOptions(process.argv.slice(2), process.env);
 const rng = createRng(options.seed);
-const log = (message: string) => console.log(`[${options.pbx}-sim] ${message}`);
+const log = (message: string) => console.log(`[freeswitch-sim] ${message}`);
 const nowSec = () => Math.floor(Date.now() / 1000);
 const transcriptOptions = { url: `${options.ingestUrl}/ingest/transcripts`, token: options.ingestToken };
 
@@ -38,13 +36,13 @@ function pastCalls(): SimCall[] {
   if (options.backfillDays <= 0) return [];
   const now = nowSec();
   return backfillStartTimes(rng, now, options.backfillDays, options.backfillPerDay).map((startedAt) =>
-    createSimCall({ pbx: options.pbx, rng, startedAt, weightOf: weightsAt(startedAt, now) }),
+    createSimCall({ rng, startedAt, weightOf: weightsAt(startedAt, now) }),
   );
 }
 
 function liveCall(): SimCall {
   const now = nowSec();
-  return endingAt(createSimCall({ pbx: options.pbx, rng, startedAt: now, weightOf: weightsAt(now, now) }), now);
+  return endingAt(createSimCall({ rng, startedAt: now, weightOf: weightsAt(now, now) }), now);
 }
 
 async function report(call: SimCall, deliverRecord: (call: SimCall) => Promise<unknown>): Promise<void> {
@@ -71,32 +69,4 @@ async function runFreeswitch(): Promise<void> {
   if (options.callsPerMinute > 0) setInterval(() => void report(liveCall(), deliver), 60_000 / options.callsPerMinute);
 }
 
-async function runAsterisk(): Promise<void> {
-  let backlog: SimCall[] | null = pastCalls();
-  const server = new AmiServer({
-    username: options.amiUsername,
-    secret: options.amiSecret,
-    log,
-    // Real AMI has no history. The simulator replays its backfill once, to the first client that logs in.
-    onLogin: () => {
-      const calls = backlog;
-      backlog = null;
-      if (!calls?.length) return;
-      log(`replaying ${calls.length} past calls over AMI`);
-      void inBatches(calls, 10, (call) => report(call, publish)).then(() => log(`backfill done (${sent} sent)`));
-    },
-  });
-  const publish = async (call: SimCall) => {
-    for (const event of buildAmiEvents(call)) server.publish(event);
-  };
-  const port = await server.listen(options.amiPort);
-  log(`AMI listening on :${port}. Live: ${options.callsPerMinute} calls/min`);
-  await waitForApp();
-  if (options.callsPerMinute <= 0) return;
-  setInterval(() => {
-    if (server.clientCount === 0) log('no AMI client connected; this call is lost, as with real AMI');
-    void report(liveCall(), publish);
-  }, 60_000 / options.callsPerMinute);
-}
-
-await (options.pbx === 'freeswitch' ? runFreeswitch() : runAsterisk());
+await runFreeswitch();

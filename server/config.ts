@@ -17,14 +17,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     embeddedWorker: env.RUN_WORKER ? env.RUN_WORKER === 'true' : !redisUrl,
     workerConcurrency: int(env.WORKER_CONCURRENCY, 4),
     ingestToken: env.INGEST_TOKEN || 'dev-ingest-token',
-    ami: env.AMI_HOST
-      ? {
-          host: env.AMI_HOST,
-          port: int(env.AMI_PORT, 5038),
-          username: env.AMI_USERNAME || 'insights',
-          secret: env.AMI_SECRET || 'dev-ami-secret',
-        }
-      : null,
     defaultProvider: env.LLM_PROVIDER || 'mock',
     summaryIntervalMs: int(env.SUMMARY_INTERVAL_MIN, 2) * 60_000,
     gemini: { apiKey: env.GEMINI_API_KEY ?? '', model: env.GEMINI_MODEL || 'gemini-3.5-flash' },

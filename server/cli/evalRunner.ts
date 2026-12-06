@@ -11,7 +11,7 @@ export function buildEvalCases(count: number, seed: number): EvalCase[] {
   const cases: EvalCase[] = [];
   const startedAt = Math.floor(Date.now() / 1000) - 3600;
   while (cases.length < count) {
-    const sim = createSimCall({ pbx: 'freeswitch', rng, startedAt });
+    const sim = createSimCall({ rng, startedAt });
     const label = sim.scenario.label;
     if (!label || sim.outcome === 'resolved') continue;
     const callId = `eval:${cases.length + 1}`;

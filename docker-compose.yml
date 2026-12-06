@@ -50,10 +50,6 @@ services:
       <<: *backend-env
       INGEST_TOKEN: ${INGEST_TOKEN:-dev-ingest-token}
       SUMMARY_INTERVAL_MIN: ${SUMMARY_INTERVAL_MIN:-2}
-      AMI_HOST: asterisk-sim
-      AMI_PORT: 5038
-      AMI_USERNAME: insights
-      AMI_SECRET: dev-ami-secret
     ports:
       - "3000:3000"
     depends_on:
@@ -78,7 +74,7 @@ services:
   # Simulated FreeSWITCH: posts mod_json_cdr records over HTTP.
   freeswitch-sim:
     <<: *node
-    command: ["node", "dist/simulator/index.js", "--pbx=freeswitch"]
+    command: ["node", "dist/simulator/index.js"]
     environment:
       INGEST_URL: http://app:3000
       INGEST_TOKEN: ${INGEST_TOKEN:-dev-ingest-token}
@@ -87,19 +83,6 @@ services:
       BACKFILL_PER_DAY: ${BACKFILL_PER_DAY:-120}
     depends_on:
       - app
-
-  # Simulated Asterisk: serves CDR and queue events on AMI (TCP 5038); the app logs in.
-  asterisk-sim:
-    <<: *node
-    command: ["node", "dist/simulator/index.js", "--pbx=asterisk"]
-    environment:
-      INGEST_URL: http://app:3000
-      INGEST_TOKEN: ${INGEST_TOKEN:-dev-ingest-token}
-      CALLS_PER_MIN: ${CALLS_PER_MIN:-3}
-      BACKFILL_DAYS: ${BACKFILL_DAYS:-14}
-      BACKFILL_PER_DAY: ${BACKFILL_PER_DAY:-120}
-      AMI_USERNAME: insights
-      AMI_SECRET: dev-ami-secret
 
 volumes:
   db-data:

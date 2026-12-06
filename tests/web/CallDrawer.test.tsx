@@ -89,12 +89,12 @@ describe('CallDrawer', () => {
     const onClose = vi.fn();
     const onOpenCall = vi.fn();
     const calls = [
-      { callId: 'asterisk:1.2', pbx: 'asterisk' as const, agentId: 'business', startedAt: '2026-12-01T09:00:00Z', outcome: 'handoff_abandoned' as const, language: 'ar' as const, category: 'missing_action' as const, topic: 'billing_refund' as const, evidenceQuote: 'لا أستطيع إصدار استرداد' },
+      { callId: 'freeswitch:b2', pbx: 'freeswitch' as const, agentId: 'business', startedAt: '2026-12-01T09:00:00Z', outcome: 'handoff_abandoned' as const, language: 'ar' as const, category: 'missing_action' as const, topic: 'billing_refund' as const, evidenceQuote: 'لا أستطيع إصدار استرداد' },
     ];
     render(<CallDrawer view={{ kind: 'calls', category: 'missing_action', calls, loading: false }} onClose={onClose} onBack={noop} onOpenCall={onOpenCall} onRetry={noop} />);
     expect(screen.getByRole('dialog', { name: 'Calls: Missing action' })).toBeTruthy();
     fireEvent.click(screen.getByText('لا أستطيع إصدار استرداد'));
-    expect(onOpenCall).toHaveBeenCalledWith('asterisk:1.2');
+    expect(onOpenCall).toHaveBeenCalledWith('freeswitch:b2');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
   });

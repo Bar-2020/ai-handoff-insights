@@ -1,4 +1,5 @@
-export type Pbx = 'freeswitch' | 'asterisk';
+/** The phone system a call came from. Only FreeSWITCH today; the field keeps call ids unique if another is added. */
+export type Pbx = 'freeswitch';
 
 /**
  * How the call ended from the AI agent's point of view.
@@ -14,12 +15,12 @@ export type Language = 'he' | 'en' | 'ar';
 
 export type Speaker = 'bot' | 'caller';
 
-/** One call, normalized from a FreeSWITCH JSON CDR or Asterisk AMI events. */
+/** One call, normalized from a FreeSWITCH JSON CDR. */
 export interface CallRecord {
-  /** `${pbx}:${nativeId}`, unique across both PBXs. */
+  /** `${pbx}:${nativeId}`. */
   callId: string;
   pbx: Pbx;
-  /** FreeSWITCH channel uuid or Asterisk UniqueID. */
+  /** FreeSWITCH channel uuid. */
   nativeId: string;
   startedAt: string;
   endedAt: string;

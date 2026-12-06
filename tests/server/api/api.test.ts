@@ -4,40 +4,30 @@ import type { CallDetail, CallsResponse, InsightsResponse, JobsResponse, Provide
 import { createRng } from '../../../shared/scenarios/random.js';
 import { MockProvider } from '../../../server/analysis/providers/mock.js';
 import type { InsightProvider } from '../../../server/analysis/providers/types.js';
-import { AsteriskCallTracker } from '../../../server/ingest/asteriskEvents.js';
 import { buildTranscriptPayload } from '../../../simulator/aiBot.js';
-import { buildAmiEvents } from '../../../simulator/asterisk/amiEvents.js';
 import { backfillStartTimes, createSimCall, weightsAt } from '../../../simulator/callModel.js';
 import { buildFreeswitchCdr, encodeCdr } from '../../../simulator/freeswitch/cdrBuilder.js';
 import { TEST_TOKEN, createTestApp } from '../../helpers/app.js';
 
 const auth = { Authorization: `Bearer ${TEST_TOKEN}` };
 
-/** Feeds a week of simulated calls from both PBXs through the real ingest paths. */
+/** Feeds a week of simulated calls through the real ingest endpoints. */
 async function seedWeek(ctx: ReturnType<typeof createTestApp>) {
   const rng = createRng(99);
   const now = Math.floor(Date.now() / 1000);
-  const tracker = new AsteriskCallTracker();
   const times = backfillStartTimes(rng, now, 7, 60);
   for (const [i, startedAt] of times.entries()) {
-    const pbx = i % 2 ? 'asterisk' : 'freeswitch';
-    const call = createSimCall({ pbx, rng, startedAt, weightOf: weightsAt(startedAt, now) });
+    const call = createSimCall({ rng, startedAt, weightOf: weightsAt(startedAt, now) });
     await request(ctx.app).post('/ingest/transcripts').set(auth).send(buildTranscriptPayload(call)).expect(200);
-    if (pbx === 'freeswitch') {
-      const { body, contentType } = encodeCdr(buildFreeswitchCdr(call), 'form');
-      await request(ctx.app).post('/ingest/freeswitch/cdr').set(auth).set('Content-Type', contentType).send(body).expect(200);
-    } else {
-      for (const event of buildAmiEvents(call)) {
-        const record = tracker.handle(event);
-        if (record) await ctx.ingest.call(record);
-      }
-    }
+    // mod_json_cdr can send either body, so cover both.
+    const { body, contentType } = encodeCdr(buildFreeswitchCdr(call), i % 2 ? 'json' : 'form');
+    await request(ctx.app).post('/ingest/freeswitch/cdr').set(auth).set('Content-Type', contentType).send(body).expect(200);
   }
   return times.length;
 }
 
 describe('API end to end', () => {
-  it('turns a week of calls from both PBXs into ranked reasons', async () => {
+  it('turns a week of calls into ranked reasons', async () => {
     const ctx = createTestApp({ worker: true });
     const total = await seedWeek(ctx);
     await vi.waitFor(async () => expect((await ctx.queue.counts()).pending + (await ctx.queue.counts()).processing).toBe(0), { timeout: 10_000 });

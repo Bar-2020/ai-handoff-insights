@@ -54,13 +54,11 @@ export function insightsRoutes(store: Store, queue: JobQueue, summaries: Summary
       minute: new Date(firstMinute + i * 60_000).toISOString(),
       counts: Object.fromEntries(CALL_OUTCOMES.map((o) => [o, 0])) as Record<CallOutcome, number>,
     }));
-    const byPbx = { freeswitch: 0, asterisk: 0 };
     for (const call of calls) {
       const slot = perMinute[Math.floor((Date.parse(call.endedAt) - firstMinute) / 60_000)];
       if (slot) slot.counts[call.outcome] += 1;
-      byPbx[call.pbx] += 1;
     }
-    const body: StatsResponse = { windowMinutes: LIVE_MINUTES, perMinute, byPbx, jobs: await queue.counts() };
+    const body: StatsResponse = { windowMinutes: LIVE_MINUTES, perMinute, jobs: await queue.counts() };
     res.json(body);
   });
 
