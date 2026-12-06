@@ -50,6 +50,15 @@ describe('validateInsight', () => {
     expect(validateInsight({ ...draft, detail: 'refund a duplicate charge.' }, transcript, meta).detail).toBe('Refund a duplicate charge');
   });
 
+  it('keeps quotes inside a gap and never fails a call over the gap', () => {
+    expect(cleanDetail('Repeated "restart the router"')).toBe('Repeated "restart the router"');
+    expect(cleanDetail('"Check the power light" loop')).toBe('"Check the power light" loop');
+    expect(validateInsight({ ...draft, detail: '"."' }, transcript, meta).detail).toBe('');
+    const long = validateInsight({ ...draft, detail: 'word '.repeat(60) }, transcript, meta).detail;
+    expect(long.length).toBeLessThanOrEqual(120);
+    expect(long.endsWith('word')).toBe(true);
+  });
+
   it('marks policy handoffs as planned', () => {
     expect(validateInsight({ ...draft, category: 'policy_required' }, transcript, meta).handoffType).toBe('planned');
   });

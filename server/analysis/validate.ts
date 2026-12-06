@@ -20,9 +20,20 @@ function cleanQuote(quote: string): string {
     .trim();
 }
 
-/** Same gap, same text: trims spaces, a final period and surrounding quotes, and starts with a capital. */
+const MAX_DETAIL = 120;
+
+/**
+ * Same gap, same text: collapses spaces, drops a final period and a pair of
+ * quotes around the whole phrase (not quotes inside it), starts with a capital
+ * and cuts an over-long phrase at a word. An empty result is kept as "", so
+ * the call is analyzed but left out of the gap lists.
+ */
 export function cleanDetail(detail: string): string {
-  const text = cleanQuote(detail).replace(/\s+/g, ' ').replace(/\.+$/, '').trim();
+  let text = detail.replace(/\s+/g, ' ').trim();
+  const wrapped = text.match(/^["'“«](.*)["'”»]$/);
+  if (wrapped && !/["'“”«»]/.test(wrapped[1]!)) text = wrapped[1]!.trim();
+  text = text.replace(/[.\s]+$/, '');
+  if (text.length > MAX_DETAIL) text = text.slice(0, text.lastIndexOf(' ', MAX_DETAIL) > 0 ? text.lastIndexOf(' ', MAX_DETAIL) : MAX_DETAIL);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

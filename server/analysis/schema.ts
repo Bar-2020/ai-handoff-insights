@@ -11,7 +11,8 @@ export const insightDraftSchema = z.strictObject({
   topic,
   failureTurn: z.number().int().min(0),
   evidenceQuote: z.string().min(1).max(400),
-  detail: z.string().min(1).max(120),
+  // Loose on purpose: an over-long or odd gap phrase is cleaned, not a reason to fail the call.
+  detail: z.string().max(1000),
   rootCause: z.string().min(1).max(400),
   suggestedFix: z.string().min(1).max(400),
   confidence: z.number().min(0).max(1),
