@@ -13,7 +13,7 @@ export function Header({ filters, onFiltersChange, agents, children }: HeaderPro
     <header className={styles.header}>
       <div className={styles.brand}>
         <h1 className={styles.title}>AI Handoff Insights</h1>
-        <span className={styles.tenant}>NetLine support line, simulated data</span>
+        <span className={styles.tenant}>NetLine, an internet provider. Simulated data</span>
       </div>
       <div className={styles.bar}>
         <div className={styles.filters}>
