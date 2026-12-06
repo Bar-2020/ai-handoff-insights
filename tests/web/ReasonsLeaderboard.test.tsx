@@ -71,6 +71,12 @@ describe('ReasonsLeaderboard', () => {
     expect(onOpenCall).toHaveBeenCalledWith('freeswitch:7');
   });
 
+  it('leaves out the quotes heading when a reason has no calls this period', () => {
+    const gone = [row({ count: 0, share: 0, previousCount: 5, quotes: [] })];
+    render(<ReasonsLeaderboard reasons={gone} analyzedCalls={0} expanded="missing_knowledge" onToggle={() => {}} onShowCalls={() => {}} onOpenCall={() => {}} />);
+    expect(screen.queryByText('Example quotes')).toBeNull();
+  });
+
   it('treats a falling share as good news', () => {
     expect(changeOf(row({ share: 0.3, previousShare: 0.4 }))).toMatchObject({ tone: 'good', arrow: '▼' });
   });

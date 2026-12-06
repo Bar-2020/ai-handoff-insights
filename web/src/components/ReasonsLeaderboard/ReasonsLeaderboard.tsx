@@ -134,19 +134,23 @@ export function ReasonsLeaderboard({
                         </ol>
                       </section>
                     )}
-                    <h4 className={styles.gapsTitle}>Example quotes</h4>
-                    <ul className={styles.quotes}>
-                      {row.quotes.slice(0, 3).map((quote) => (
-                        <li key={quote.callId}>
-                          <blockquote dir="auto" lang={quote.language}>
-                            {quote.quote}
-                          </blockquote>
-                          <button type="button" className={styles.link} onClick={() => onOpenCall(quote.callId)}>
-                            Open call
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                    {row.quotes.length > 0 && (
+                      <>
+                        <h4 className={styles.gapsTitle}>Example quotes</h4>
+                        <ul className={styles.quotes}>
+                          {row.quotes.slice(0, 3).map((quote) => (
+                            <li key={quote.callId}>
+                              <blockquote dir="auto" lang={quote.language}>
+                                {quote.quote}
+                              </blockquote>
+                              <button type="button" className={styles.link} onClick={() => onOpenCall(quote.callId)}>
+                                Open call
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                     <button type="button" className={styles.more} onClick={() => onShowCalls(row.category)}>
                       Show all {formatCount(row.count)} calls
                     </button>
