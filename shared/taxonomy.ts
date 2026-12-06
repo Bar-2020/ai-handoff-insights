@@ -45,6 +45,18 @@ export const CATEGORY_DESCRIPTIONS: Record<FailureCategory, string> = {
   other: 'None of the above.',
 };
 
+/** Heading for the list of specific gaps under each reason. */
+export const DETAIL_HEADINGS: Record<FailureCategory, string> = {
+  missing_knowledge: 'What the AI did not know',
+  missing_action: 'What the AI could not do',
+  misunderstanding: 'What the AI misread',
+  customer_requested_human: 'Why callers asked for a human',
+  emotional_complaint: 'What upset callers',
+  policy_required: 'Policies that need a person',
+  loop_stuck: 'Where the AI repeated itself',
+  other: 'Other reasons',
+};
+
 export const TOPIC_LABELS: Record<Topic, string> = {
   fiber_prices: 'Fiber plan prices',
   billing_refund: 'Billing refund',

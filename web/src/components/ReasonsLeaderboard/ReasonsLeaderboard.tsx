@@ -1,4 +1,4 @@
-import { CATEGORY_DESCRIPTIONS, CATEGORY_LABELS, TOPIC_LABELS } from '../../../../shared/taxonomy';
+import { CATEGORY_DESCRIPTIONS, CATEGORY_LABELS, DETAIL_HEADINGS, TOPIC_LABELS } from '../../../../shared/taxonomy';
 import type { ReasonRow } from '../../api/types';
 import { formatCount, formatMinutes, formatPercent, formatPoints } from '../../lib/format';
 import { CATEGORY_COLOR } from '../../theme/palette';
@@ -29,7 +29,7 @@ export function ReasonsLeaderboard({
   return (
     <Card
       title="Why calls reach a human"
-      subtitle={`${formatCount(analyzedCalls)} analyzed calls, ranked by count. Change is in share vs the previous period.`}
+      subtitle={`${formatCount(analyzedCalls)} analyzed calls, ranked by count. Change is in share vs the previous period. Open a reason to see exactly what was missing.`}
       className={className}
       stale={stale}
       table={() => (
@@ -96,6 +96,9 @@ export function ReasonsLeaderboard({
                     {change.arrow && <span aria-hidden="true">{change.arrow} </span>}
                     {change.text}
                   </span>
+                  <span className={open ? `${styles.chevron} ${styles.open}` : styles.chevron} aria-hidden="true">
+                    ›
+                  </span>
                 </button>
                 {open && (
                   <div className={styles.details}>
@@ -107,6 +110,30 @@ export function ReasonsLeaderboard({
                         .map((t) => `${TOPIC_LABELS[t.topic]} (${t.count})`)
                         .join(', ')}
                     </p>
+                    {row.details.length > 0 && (
+                      <section className={styles.gaps} aria-label={DETAIL_HEADINGS[row.category]}>
+                        <h4 className={styles.gapsTitle}>{DETAIL_HEADINGS[row.category]}</h4>
+                        <ol className={styles.gapList}>
+                          {row.details.map((gap) => (
+                            <li key={gap.detail} className={styles.gap}>
+                              <span className={styles.gapText}>{gap.detail}</span>
+                              <span className={styles.gapTrack} aria-hidden="true">
+                                <span
+                                  className={styles.gapBar}
+                                  style={{ width: `${gap.share * 100}%`, background: CATEGORY_COLOR[row.category] }}
+                                />
+                              </span>
+                              <span className={styles.gapCount}>
+                                {formatCount(gap.count)} {gap.count === 1 ? 'call' : 'calls'}
+                              </span>
+                              <button type="button" className={styles.link} onClick={() => onOpenCall(gap.exampleCallId)}>
+                                Example
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    )}
                     <ul className={styles.quotes}>
                       {row.quotes.slice(0, 3).map((quote) => (
                         <li key={quote.callId}>

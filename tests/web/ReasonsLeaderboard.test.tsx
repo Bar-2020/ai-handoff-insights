@@ -51,6 +51,26 @@ describe('ReasonsLeaderboard', () => {
     expect(onShowCalls).toHaveBeenCalledWith('missing_knowledge');
   });
 
+  it('lists the specific gaps under an open reason and opens an example call', () => {
+    const onOpenCall = vi.fn();
+    const withGaps = [
+      row({
+        details: [
+          { detail: 'Price of the 1 Gbps fiber plan', count: 6, share: 0.6, exampleCallId: 'freeswitch:7' },
+          { detail: 'Fiber coverage in Haifa', count: 1, share: 0.1, exampleCallId: 'freeswitch:8' },
+        ],
+      }),
+    ];
+    render(<ReasonsLeaderboard reasons={withGaps} analyzedCalls={10} expanded="missing_knowledge" onToggle={() => {}} onShowCalls={() => {}} onOpenCall={onOpenCall} />);
+    const list = screen.getByRole('region', { name: 'What the AI did not know' });
+    const items = within(list).getAllByRole('listitem');
+    expect(within(items[0]!).getByText('Price of the 1 Gbps fiber plan')).toBeTruthy();
+    expect(within(items[0]!).getByText('6 calls')).toBeTruthy();
+    expect(within(items[1]!).getByText('1 call')).toBeTruthy();
+    fireEvent.click(within(items[0]!).getByRole('button', { name: 'Example' }));
+    expect(onOpenCall).toHaveBeenCalledWith('freeswitch:7');
+  });
+
   it('treats a falling share as good news', () => {
     expect(changeOf(row({ share: 0.3, previousShare: 0.4 }))).toMatchObject({ tone: 'good', arrow: '▼' });
   });

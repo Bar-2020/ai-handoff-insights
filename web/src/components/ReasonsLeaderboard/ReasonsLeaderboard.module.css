@@ -15,7 +15,7 @@
 .row {
   width: 100%;
   display: grid;
-  grid-template-columns: 22px minmax(250px, 1.2fr) minmax(120px, 1.3fr) 56px 88px;
+  grid-template-columns: 22px minmax(250px, 1.2fr) minmax(120px, 1.3fr) 56px 88px 12px;
   gap: 12px;
   align-items: center;
   padding: 9px 6px;
@@ -103,6 +103,68 @@
 }
 
 .neutral {
+  color: var(--text-secondary);
+}
+
+.chevron {
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+
+.chevron.open {
+  transform: rotate(90deg);
+}
+
+.gaps {
+  margin: 10px 0 12px;
+}
+
+.gapsTitle {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gapList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.gap {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(60px, 1fr) 64px auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  padding: 3px 0;
+}
+
+.gapText {
+  min-width: 0;
+}
+
+.gapTrack {
+  height: 8px;
+  background: var(--grid);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gapBar {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+
+.gapCount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
