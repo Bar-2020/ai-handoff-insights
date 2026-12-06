@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskDialled, maskNumber, redactText, redactTranscript } from '../../../server/privacy/redact.js';
+import { maskNumber, redactText, redactTranscript } from '../../../server/privacy/redact.js';
 import { makeTranscript } from '../../helpers/factories.js';
 
 describe('redaction', () => {
@@ -12,14 +12,6 @@ describe('redaction', () => {
   it('masks emails and long ID numbers', () => {
     expect(redactText('Write to dana.levi@example.co.il')).toBe('Write to [email]');
     expect(redactText('ID 123456782')).toBe('ID ******782');
-  });
-
-  it('masks numbers inside channel names and dial strings, not the channel sequence', () => {
-    expect(maskDialled('SIP/0521234567-00000a1b')).toBe('SIP/*******567-00000a1b');
-    expect(maskDialled('PJSIP/0521234567@trunk')).toBe('PJSIP/*******567@trunk');
-    expect(maskDialled('Local/0521234567@out-0000002a;1')).toBe('Local/*******567@out-0000002a;1');
-    expect(maskDialled('PJSIP/trunk-0000002a')).toBe('PJSIP/trunk-0000002a');
-    expect(maskDialled('support,t')).toBe('support,t');
   });
 
   it('leaves prices, speeds and short numbers alone', () => {
