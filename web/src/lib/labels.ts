@@ -7,4 +7,9 @@ export const OUTCOME_LABELS: Record<CallOutcome, string> = {
   abandoned_ai: 'Hung up on the AI',
 };
 
-export const PBX_LABELS = { freeswitch: 'FreeSWITCH' } as const;
+const PBX_LABELS: Record<string, string> = { freeswitch: 'FreeSWITCH' };
+
+/** Display name of a phone system. Rows stored by an older version may name one this version does not know. */
+export function pbxLabel(pbx: string): string {
+  return PBX_LABELS[pbx] ?? pbx;
+}

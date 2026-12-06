@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CATEGORY_LABELS, TOPIC_LABELS } from '../../../../shared/taxonomy';
 import { formatDateTime, formatDuration, formatPercent } from '../../lib/format';
-import { OUTCOME_LABELS, PBX_LABELS } from '../../lib/labels';
+import { OUTCOME_LABELS, pbxLabel } from '../../lib/labels';
 import { CATEGORY_COLOR } from '../../theme/palette';
 import styles from './CallDrawer.module.css';
 import type { CallDrawerProps, CallListProps, CallViewProps } from './CallDrawer.types';
@@ -36,7 +36,7 @@ function CallList({ calls, onOpenCall }: CallListProps) {
         <li key={call.callId}>
           <button type="button" className={styles.callRow} onClick={() => onOpenCall(call.callId)}>
             <span className={styles.callMeta}>
-              {formatDateTime(call.startedAt)}, {PBX_LABELS[call.pbx]}, {call.agentId ?? 'unknown agent'}, {OUTCOME_LABELS[call.outcome]}
+              {formatDateTime(call.startedAt)}, {pbxLabel(call.pbx)}, {call.agentId ?? 'unknown agent'}, {OUTCOME_LABELS[call.outcome]}
             </span>
             {call.category && (
               <span className={styles.callReason}>
@@ -62,7 +62,7 @@ function CallList({ calls, onOpenCall }: CallListProps) {
 function CallView({ detail, onRetry }: CallViewProps) {
   const { call, transcript, insight, job } = detail;
   const facts: Array<[string, string]> = [
-    ['PBX', `${PBX_LABELS[call.pbx]}, ${call.nativeId}`],
+    ['PBX', `${pbxLabel(call.pbx)}, ${call.nativeId}`],
     ['AI agent', transcript ? `${transcript.agentId} (${transcript.agentModel})` : (call.agentId ?? 'unknown')],
     ['Started', formatDateTime(call.startedAt)],
     ['Outcome', OUTCOME_LABELS[call.outcome]],
