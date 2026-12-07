@@ -45,7 +45,7 @@ When an AI agent cannot finish a call, it hands the caller to a human or the cal
 | Tool | Used for |
 | --- | --- |
 | Claude Code (Anthropic), in a cloud session | Brainstorming, web research, planning, writing the code, tests, docs and screenshots |
-| Gemini and any OpenAI-compatible model | Inside the product: the classifier and the summary writer. Tested with fake responses; not run live here, because no API key was set |
+| Gemini and any OpenAI-compatible model | Inside the product: the classifier and the summary writer. Run live with Gemini (`gemini-3.5-flash`) on the synthetic calls. The OpenAI-compatible provider is covered by tests with fake responses |
 | A rule-based mock | Inside the product: the offline default, so the prototype runs without a key |
 
 How I used the assistant:
@@ -137,7 +137,8 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 | AI voice agent and its transcripts | **Simulated.** 20 scripted conversation templates with known labels. The AI knows what one plan costs but fails on combinations, stacked discounts, prorated bills and similar. Real calls are longer and messier |
 | Calls, traffic, the company "NetLine" | **Synthetic.** Seeded, so the expected top reasons are known (prices of combinations, then refunds, then misunderstandings) |
 | Ingest, parsing, storage, queue, workers, retries | **Real.** Run in Docker with Postgres, Redis and 3 workers: 1,263 calls analyzed exactly once (415, 430 and 418 per worker), and data survived a restart |
-| LLM calls (Gemini, OpenAI-compatible) | **Real code, not run live here.** Tested with fake responses |
+| LLM calls, Gemini | **Real.** Run live with `gemini-3.5-flash` on the synthetic calls, and it worked |
+| LLM calls, OpenAI-compatible | **Real code.** Same interface as Gemini, covered by tests with fake responses |
 | Default analysis | **Keyword rules (mock).** Written for the synthetic data, so its 100% accuracy score means nothing |
 | Masking, validation, counting, summary number check, dashboard | **Real** |
 
@@ -212,7 +213,7 @@ Phone numbers, ids and emails are masked before the transcript leaves for the mo
 
 ### Limitations
 
-- No real call, real phone system or real customer was involved, and the live LLM path was only tested with fake responses.
+- No real call, real phone system or real customer was involved. The model ran live only on the synthetic calls (Gemini `gemini-3.5-flash`).
 - The 8 categories and 8 topics are fixed for an internet provider. Another business would need its own.
 - One reason and one quote per call. A failure often builds up over several lines, and real calls sometimes fail for two reasons. With more time, the model would mark the whole stretch from the first bad line to the transfer, with a few quotes that are each still checked against the transcript.
 - Gaps are counted by their exact wording (ignoring case and spacing). A real model will sometimes word the same gap two ways, which splits its count. With more time, similar gaps would be merged by a second model pass or by text embeddings.
