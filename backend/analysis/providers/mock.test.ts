@@ -25,17 +25,28 @@ function inputFor(templateId: string, language: Language): AnalyzeInput {
 
 describe('MockProvider', () => {
   it('returns drafts that pass the schema', async () => {
-    const draft = await provider.analyzeCall(inputFor('fiber_prices_missing_knowledge', 'he'));
+    const draft = await provider.analyzeCall(inputFor('fiber_bundle_price_missing_knowledge', 'he'));
     expect(insightDraftSchema.safeParse(draft).success).toBe(true);
   });
 
   it('names the specific gap in English, whatever the call language', async () => {
+    const detailOf = async (templateId: string, language: Language) =>
+      ((await provider.analyzeCall(inputFor(templateId, language))) as { detail: string }).detail;
     for (const language of ['he', 'en'] as const) {
-      const draft = (await provider.analyzeCall(inputFor('fiber_prices_missing_knowledge', language))) as { detail: string };
-      expect(draft.detail).toMatch(/^Price of the (500 Mbps|1 Gbps|2\.5 Gbps) fiber plan$/);
-      const coverage = (await provider.analyzeCall(inputFor('moving_coverage_hangup', language))) as { detail: string };
-      expect(coverage.detail).toMatch(/^Fiber coverage in (Haifa|Beersheba|Nazareth|Eilat)$/);
+      expect(await detailOf('fiber_bundle_price_missing_knowledge', language)).toBe('Bundle price: fiber with TV and a Wi-Fi extender');
+      expect(await detailOf('fiber_discount_stack_missing_knowledge', language)).toBe('Final price with loyalty and student discounts combined');
+      expect(await detailOf('bill_proration_missing_knowledge', language)).toBe('Prorated charges after a mid-month plan change');
+      expect(await detailOf('contract_exit_fee_missing_knowledge', language)).toBe('Exit fee for a contract with months left');
+      expect(await detailOf('moving_coverage_hangup', language)).toMatch(/^Fiber coverage in (Haifa|Beersheba|Nazareth|Eilat)$/);
     }
+  });
+
+  it('tells one price gap from another under the same reason and topic', async () => {
+    const details = new Set<string>();
+    for (const id of ['fiber_bundle_price_missing_knowledge', 'fiber_discount_stack_missing_knowledge']) {
+      details.add(((await provider.analyzeCall(inputFor(id, 'en'))) as { detail: string }).detail);
+    }
+    expect(details.size).toBe(2);
   });
 
   for (const template of SCENARIO_TEMPLATES.filter((t) => t.category)) {

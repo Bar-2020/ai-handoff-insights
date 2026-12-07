@@ -40,6 +40,8 @@ export interface JobQueue {
   failed(limit?: number): Promise<JobInfo[]>;
   /** Puts a failed job back in line with fresh attempts. False if it is not failed. */
   retry(callId: string): Promise<boolean>;
+  /** Puts every failed job back in line with fresh attempts, not only the newest ones. Returns how many went back. */
+  retryFailed(): Promise<number>;
   /**
    * Queues the call to run again, even if its job already finished or failed.
    * False when the job is already waiting or running: it will run soon anyway.

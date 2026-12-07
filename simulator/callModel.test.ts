@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../shared/scenarios/random.js';
-import { backfillStartTimes, createSimCall } from './callModel.js';
+import { SCENARIO_TEMPLATES } from '../shared/scenarios/templates.js';
+import { backfillStartTimes, createSimCall, weightsAt } from './callModel.js';
 
 const NOW = 1_764_936_000;
 
@@ -62,5 +63,23 @@ describe('AI agent profiles', () => {
     }
     expect(total.residential! / 6000).toBeCloseTo(0.7, 1);
     expect(misunderstood.residential! / total.residential!).toBeGreaterThan(3 * (misunderstood.business! / total.business!));
+  });
+});
+
+describe('weightsAt', () => {
+  const weigh = (ageSec: number, id: string) => weightsAt(NOW - ageSec, NOW)(SCENARIO_TEMPLATES.find((t) => t.id === id)!);
+  const base = (id: string) => SCENARIO_TEMPLATES.find((t) => t.id === id)!.weight;
+
+  it('raises the price gaps in the last 3 days only', () => {
+    for (const id of ['fiber_bundle_price_missing_knowledge', 'fiber_discount_stack_missing_knowledge']) {
+      expect(weigh(86_400, id)).toBeCloseTo(base(id) * 1.8);
+      expect(weigh(5 * 86_400, id)).toBe(base(id));
+    }
+  });
+
+  it('leaves everything else alone, including the plan price the AI knows', () => {
+    for (const id of ['fiber_price_resolved', 'refund_missing_action', 'bill_proration_missing_knowledge']) {
+      expect(weigh(86_400, id)).toBe(base(id));
+    }
   });
 });

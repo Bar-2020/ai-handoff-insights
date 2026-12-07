@@ -12,7 +12,7 @@ const BOT_PHRASES: Array<[FailureCategory, string[]]> = [
   ['missing_action', ['not able to', "can't book", 'אין לי אפשרות']],
   ['missing_knowledge', ["don't have", 'אין לי']],
 ];
-const MISUNDERSTOOD = ["no, i don't want", "that's not what i", 'לא, אני לא רוצה'];
+const MISUNDERSTOOD = ["no, i don't want", "that's not what i", 'לא, אני לא רוצה', 'זה לא מה שביקשתי'];
 const UPSET = ['sick of', 'not explaining this', 'נמאס'];
 const ASKS_FOR_HUMAN = ['representative', 'human', 'person', 'נציג', 'בן אדם'];
 
@@ -27,11 +27,15 @@ const TOPIC_PHRASES: Array<[Topic, string[]]> = [
 ];
 
 const FIXES: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
-  'missing_knowledge/fiber_prices': "Add the current fiber price list to the agent's knowledge base.",
+  'missing_knowledge/fiber_prices': 'Add bundle prices and the rules for combining discounts to the knowledge base, not only single-plan prices.',
+  'missing_knowledge/billing_refund': 'Give the agent the bill line items, so it can explain prorated charges.',
+  'missing_knowledge/cancellation': 'Give the agent the contract end date and an exit fee calculator.',
   'missing_knowledge/moving_address': 'Give the agent the fiber coverage map by city.',
   'missing_action/billing_refund': 'Give the agent a refund tool for duplicate charges, with a spending limit.',
   'missing_action/technician_appointment': 'Connect the agent to the technician booking calendar.',
+  'missing_action/router_setup': 'Give the agent a remote router tool for port forwarding and other advanced settings.',
   'misunderstanding/router_setup': 'Add router fault examples, like a red or blinking light, to the intent examples.',
+  'misunderstanding/cancellation': 'Add examples of dropping one service while keeping the rest, so it is not treated as a full cancellation.',
   'loop_stuck/internet_outage': 'Detect a repeated answer and move to the next troubleshooting step or hand off.',
   'loop_stuck/router_setup': 'Detect a repeated answer and move to the next setup step or hand off.',
   'policy_required/cancellation': 'Keep this handoff, but collect the reason first so the agent starts informed.',
@@ -40,10 +44,14 @@ const FIXES: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
 /** The specific gap, in English. {speed} and {city} are read from the call. */
 const DETAILS: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
   'missing_knowledge/fiber_prices': 'Price of the {speed} fiber plan',
+  'missing_knowledge/billing_refund': 'Prorated charges after a mid-month plan change',
+  'missing_knowledge/cancellation': 'Exit fee for a contract with months left',
   'missing_knowledge/moving_address': 'Fiber coverage in {city}',
   'missing_action/billing_refund': 'Refund a duplicate charge',
   'missing_action/technician_appointment': 'Book a technician visit',
+  'missing_action/router_setup': 'Change advanced router settings, such as port forwarding',
   'misunderstanding/router_setup': 'Took a router fault for a request to buy a new router',
+  'misunderstanding/cancellation': 'Took "drop only the TV package" for a full cancellation',
   'loop_stuck/internet_outage': 'Repeated "restart the router" after the caller had done it',
   'loop_stuck/router_setup': 'Repeated "check the power light" instead of the next setup step',
   'policy_required/cancellation': 'Cancellation needs a representative',
@@ -51,6 +59,15 @@ const DETAILS: Partial<Record<`${FailureCategory}/${Topic}`, string>> = {
   'emotional_complaint/billing_refund': 'Overcharged again',
   'other/other': 'Legal notice about the contract',
 };
+
+/**
+ * One reason and topic can hide several gaps. These tell them apart by what the caller
+ * asked about, and win over `DETAILS`. Phrases are matched in any language.
+ */
+const SPECIFIC_DETAILS: Array<{ key: `${FailureCategory}/${Topic}`; callerMentions: string[]; detail: string }> = [
+  { key: 'missing_knowledge/fiber_prices', callerMentions: ['tv package', 'טלוויזיה'], detail: 'Bundle price: fiber with TV and a Wi-Fi extender' },
+  { key: 'missing_knowledge/fiber_prices', callerMentions: ['discount', 'הנחה', 'הנחת'], detail: 'Final price with loyalty and student discounts combined' },
+];
 
 /** Finds a filler value (in any language) in the call and returns its English form. */
 function englishValue(kind: 'speed' | 'city', text: string): string | null {
@@ -63,8 +80,10 @@ function englishValue(kind: 'speed' | 'city', text: string): string | null {
 }
 
 function detailFor(category: FailureCategory, topic: Topic, turns: TranscriptTurn[]): string {
-  const template = DETAILS[`${category}/${topic}`] ?? `${CATEGORY_LABELS[category]}: ${TOPIC_LABELS[topic].toLowerCase()}`;
   const callerText = turns.filter((t) => t.speaker === 'caller').map((t) => t.text).join(' ');
+  const specific = SPECIFIC_DETAILS.find((rule) => rule.key === `${category}/${topic}` && has(callerText, rule.callerMentions));
+  if (specific) return specific.detail;
+  const template = DETAILS[`${category}/${topic}`] ?? `${CATEGORY_LABELS[category]}: ${TOPIC_LABELS[topic].toLowerCase()}`;
   return template
     .replace('{speed}', englishValue('speed', callerText) ?? 'requested')
     .replace('{city}', englishValue('city', callerText) ?? 'the new area');

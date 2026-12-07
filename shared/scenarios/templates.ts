@@ -2,9 +2,16 @@ import type { LineTemplate, Localized, ScenarioTemplate } from './types.js';
 
 /**
  * Synthetic calls to a fictional fiber ISP ("NetLine").
- * Placeholders in braces are filled per call: {speed} {amount} {date} {city} {phone}.
+ * Placeholders in braces are filled per call: {speed} {price} {amount} {date} {city} {phone}.
+ * {price} is the monthly price of the chosen {speed}; {amount} is a random bill or charge.
+ *
+ * The AI agent knows the basics: what one plan costs, the amount of a bill, how to restart
+ * a router. It fails on the complex cases: prices of combinations (bundles, stacked
+ * discounts), how a bill is made up, exit fees that depend on one contract, a request
+ * with two parts, advanced router settings.
+ *
  * Weights are chosen so the expected leaderboard is known in advance:
- * missing knowledge (fiber prices) first, then missing action (refunds),
+ * missing knowledge (prices of combinations) first, then missing action (refunds),
  * then misunderstanding.
  */
 
@@ -94,14 +101,13 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
     ],
   },
 
-  // ---- calls the AI does not finish ----
   {
-    id: 'fiber_prices_missing_knowledge',
+    id: 'fiber_price_resolved',
     topic: 'fiber_prices',
-    category: 'missing_knowledge',
-    ending: 'handoff',
-    weight: 17,
-    failureTurn: 4,
+    category: null,
+    ending: 'resolved',
+    weight: 9,
+    failureTurn: null,
     lines: [
       GREETING,
       caller({
@@ -109,16 +115,120 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
         he: 'היי, כמה עולה חבילת הסיבים של {speed} בחודש?',
       }),
       bot({
-        en: 'Our fiber plans come in several speeds. Which speed are you interested in?',
-        he: 'יש לנו חבילות סיבים בכמה מהירויות. איזו מהירות מעניינת אותך?',
+        en: 'The {speed} fiber plan is {price} per month, installation included.',
+        he: 'חבילת הסיבים של {speed} עולה {price} לחודש, כולל התקנה.',
       }),
+      caller({ en: 'Great, thank you.', he: 'מעולה, תודה.' }),
+      GOODBYE,
+    ],
+  },
+
+  // ---- calls the AI does not finish ----
+  {
+    id: 'fiber_bundle_price_missing_knowledge',
+    topic: 'fiber_prices',
+    category: 'missing_knowledge',
+    ending: 'handoff',
+    weight: 12,
+    failureTurn: 4,
+    lines: [
+      GREETING,
       caller({
-        en: '{speed}. I just need the price.',
-        he: '{speed}. אני רק צריך את המחיר.',
+        en: 'Hi, how much is the {speed} fiber plan together with the TV package and a Wi-Fi extender?',
+        he: 'היי, כמה עולה חבילת הסיבים של {speed} יחד עם חבילת הטלוויזיה ומגדיל טווח לוויי פיי?',
       }),
       bot({
-        en: "I'm sorry, I don't have the current prices for that plan. Let me transfer you to a representative.",
-        he: 'מצטערת, אין לי את המחירים העדכניים לחבילה הזו. אני מעבירה אותך לנציג.',
+        en: 'The {speed} fiber plan on its own is {price} per month. The TV package and the extender are sold separately.',
+        he: 'חבילת הסיבים של {speed} לבדה עולה {price} לחודש. חבילת הטלוויזיה ומגדיל הטווח נמכרים בנפרד.',
+      }),
+      caller({
+        en: 'I know. I need the total for all three together, with the bundle discount.',
+        he: 'אני יודע. אני צריך את המחיר הכולל של שלושתם יחד, עם הנחת החבילה.',
+      }),
+      bot({
+        en: "I'm sorry, I don't have prices for combined packages. Let me transfer you to a representative.",
+        he: 'מצטערת, אין לי מחירים לחבילות משולבות. אני מעבירה אותך לנציג.',
+      }),
+    ],
+  },
+  {
+    id: 'fiber_discount_stack_missing_knowledge',
+    topic: 'fiber_prices',
+    category: 'missing_knowledge',
+    ending: 'handoff',
+    weight: 6,
+    failureTurn: 4,
+    lines: [
+      GREETING,
+      caller({
+        en: 'I get the loyalty discount and my son gets the student discount. What would I pay for the {speed} fiber plan with both?',
+        he: 'יש לי הנחת נאמנות ולבן שלי יש הנחת סטודנט. כמה אשלם על חבילת הסיבים של {speed} עם שתי ההנחות?',
+      }),
+      bot({
+        en: 'The {speed} fiber plan is {price} per month before any discount.',
+        he: 'חבילת הסיבים של {speed} עולה {price} לחודש לפני הנחות.',
+      }),
+      caller({
+        en: 'Right. So what is the final price with both discounts together?',
+        he: 'נכון. אז מה המחיר הסופי עם שתי ההנחות ביחד?',
+      }),
+      bot({
+        en: "I don't have the rules for combining discounts, so I can't confirm a final price. I'll transfer you to a representative.",
+        he: 'אין לי את הכללים לשילוב הנחות, ולכן אני לא יכולה לאשר מחיר סופי. אני מעבירה אותך לנציג.',
+      }),
+    ],
+  },
+  {
+    id: 'bill_proration_missing_knowledge',
+    topic: 'billing_refund',
+    category: 'missing_knowledge',
+    ending: 'handoff',
+    weight: 6,
+    failureTurn: 4,
+    lines: [
+      GREETING,
+      caller({
+        en: 'Why is my bill {amount} this month? My plan costs less. I upgraded in the middle of the month.',
+        he: 'למה החשבון שלי {amount} החודש? החבילה שלי עולה פחות. שדרגתי באמצע החודש.',
+      }),
+      bot({
+        en: 'Your bill this month is {amount}, due on the 10th.',
+        he: 'החשבון שלך החודש הוא {amount}, לתשלום ב-10 לחודש.',
+      }),
+      caller({
+        en: 'But why is it more than my plan price? I want to see what each charge is.',
+        he: 'אבל למה זה יותר ממחיר החבילה שלי? אני רוצה לראות מה כל חיוב.',
+      }),
+      bot({
+        en: "I don't have a breakdown of prorated charges for a mid-month plan change. Let me transfer you to the billing team.",
+        he: 'אין לי פירוט של חיובים יחסיים בשדרוג באמצע החודש. אני מעבירה אותך למחלקת החיובים.',
+      }),
+    ],
+  },
+  {
+    id: 'contract_exit_fee_missing_knowledge',
+    topic: 'cancellation',
+    category: 'missing_knowledge',
+    ending: 'handoff',
+    weight: 4,
+    failureTurn: 4,
+    lines: [
+      GREETING,
+      caller({
+        en: 'If I cancel my contract now, how much would I pay? I still have eight months left.',
+        he: 'אם אני רוצה לבטל את החוזה עכשיו, כמה אשלם? נשארו לי עוד שמונה חודשים.',
+      }),
+      bot({
+        en: 'Leaving early can include an exit fee. It depends on your contract and your equipment.',
+        he: 'יציאה מוקדמת יכולה לכלול דמי יציאה. הם תלויים בחוזה ובציוד שלך.',
+      }),
+      caller({
+        en: 'I know. What is the exact amount for my contract?',
+        he: 'אני יודע. מה הסכום המדויק בחוזה שלי?',
+      }),
+      bot({
+        en: "I don't have access to the exit fee calculation for your contract. Let me transfer you to a representative.",
+        he: 'אין לי גישה לחישוב דמי היציאה של החוזה שלך. אני מעבירה אותך לנציג.',
       }),
     ],
   },
@@ -127,7 +237,7 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
     topic: 'billing_refund',
     category: 'missing_action',
     ending: 'handoff',
-    weight: 13,
+    weight: 11,
     failureTurn: 4,
     lines: [
       GREETING,
@@ -154,7 +264,7 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
     topic: 'router_setup',
     category: 'misunderstanding',
     ending: 'handoff',
-    weight: 12,
+    weight: 9,
     failureTurn: 2,
     lines: [
       GREETING,
@@ -177,6 +287,68 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
       caller({
         en: 'Forget it. Let me talk to a person.',
         he: 'עזבי. תעבירי אותי לבן אדם.',
+      }),
+    ],
+  },
+  {
+    id: 'multi_request_misunderstanding',
+    topic: 'cancellation',
+    category: 'misunderstanding',
+    ending: 'handoff',
+    weight: 5,
+    failureTurn: 2,
+    lines: [
+      GREETING,
+      caller({
+        en: 'I want to cancel my TV package but keep the internet.',
+        he: 'אני רוצה לבטל את חבילת הטלוויזיה אבל להשאיר את האינטרנט.',
+      }),
+      bot({
+        en: 'I can help you cancel your subscription. Can you confirm your full name and ID number?',
+        he: 'אני יכולה לעזור לך לבטל את המנוי. אפשר לאשר שם מלא ומספר תעודת זהות?',
+      }),
+      caller({
+        en: "That's not what I asked. I only want to drop the TV, not cancel everything.",
+        he: 'זה לא מה שביקשתי. אני רוצה להוריד רק את הטלוויזיה, לא לבטל הכל.',
+      }),
+      bot({
+        en: 'Cancelling everything takes effect at the end of the month. Do you want to continue?',
+        he: 'ביטול המנוי המלא ייכנס לתוקף בסוף החודש. תרצה להמשיך?',
+      }),
+      caller({
+        en: 'No. Forget it. Let me talk to a person.',
+        he: 'לא. עזבי. תעבירי אותי לבן אדם.',
+      }),
+      bot({
+        en: 'Sure, transferring you to a representative.',
+        he: 'בסדר, מעבירה אותך לנציג.',
+      }),
+    ],
+  },
+  {
+    id: 'router_port_forwarding_missing_action',
+    topic: 'router_setup',
+    category: 'missing_action',
+    ending: 'handoff',
+    weight: 4,
+    failureTurn: 4,
+    lines: [
+      GREETING,
+      caller({
+        en: 'I need port forwarding on my router for my security cameras.',
+        he: 'אני צריך להגדיר פורט פורוורדינג בראוטר בשביל מצלמות האבטחה.',
+      }),
+      bot({
+        en: 'Which ports do the cameras need?',
+        he: 'אילו פורטים המצלמות צריכות?',
+      }),
+      caller({
+        en: 'Port 8000. Can you open it for me?',
+        he: 'פורט 8000. אפשר לפתוח אותו בשבילי?',
+      }),
+      bot({
+        en: "I'm not able to change advanced router settings. I'll transfer you to technical support.",
+        he: 'אין לי אפשרות לשנות הגדרות מתקדמות בראוטר. אני מעבירה אותך לתמיכה הטכנית.',
       }),
     ],
   },
@@ -384,6 +556,9 @@ export const SCENARIO_TEMPLATES: readonly ScenarioTemplate[] = [
     ],
   },
 ];
+
+/** Monthly price in shekels of each fiber speed, in the same order as `FILLERS.speed`. */
+export const PLAN_PRICES = [99, 129, 169] as const;
 
 /** Values for the placeholders, per language. */
 export const FILLERS = {

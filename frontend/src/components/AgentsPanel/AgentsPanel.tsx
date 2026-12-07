@@ -14,7 +14,7 @@ export function AgentsPanel({ agents, selected, onSelect, stale, className }: Ag
   return (
     <Card
       title="AI agents compared"
-      subtitle="Containment per agent and where each one fails most. Pick one to filter the dashboard."
+      subtitle="Share of calls each agent handled alone, and where each one fails most. Pick one to filter the dashboard."
       className={className}
       stale={stale}
       table={() => (
@@ -24,7 +24,7 @@ export function AgentsPanel({ agents, selected, onSelect, stale, className }: Ag
               <th>Agent</th>
               <th>Model</th>
               <th className="num">Calls</th>
-              <th className="num">Containment</th>
+              <th className="num">Handled alone</th>
               <th className="num">Avoidable</th>
               <th>Top reason</th>
             </tr>
@@ -66,7 +66,7 @@ export function AgentsPanel({ agents, selected, onSelect, stale, className }: Ag
                     <span
                       className={styles.meter}
                       role="meter"
-                      aria-label={`${agent.agentId} containment`}
+                      aria-label={`${agent.agentId} handled by AI alone`}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={Math.round(agent.containmentRate * 100)}

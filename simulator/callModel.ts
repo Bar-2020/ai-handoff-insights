@@ -120,11 +120,15 @@ export function backfillStartTimes(rng: Rng, nowSec: number, days: number, perDa
   return times.sort((a, b) => a - b);
 }
 
+/** Calls where the AI lacked a fiber price: the prices of combinations, which it does not know. */
+const isPriceGap = (template: ScenarioTemplate) => template.topic === 'fiber_prices' && template.category === 'missing_knowledge';
+
 /**
- * The story in the synthetic data: new fiber prices were published 3 days
- * ago but the bot's knowledge base was not updated, so those handoffs spike.
+ * The story in the synthetic data: new bundle and discount prices were published
+ * 3 days ago but the bot's knowledge base was not updated, so people asking about
+ * combinations (which it never knew) reach a human more often.
  */
 export function weightsAt(atSec: number, nowSec: number): (template: ScenarioTemplate) => number {
   const recent = nowSec - atSec < 3 * 86_400;
-  return (template) => (recent && template.id === 'fiber_prices_missing_knowledge' ? template.weight * 1.8 : template.weight);
+  return (template) => (recent && isPriceGap(template) ? template.weight * 1.8 : template.weight);
 }

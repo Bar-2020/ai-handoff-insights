@@ -14,7 +14,7 @@ const agents: AgentRow[] = [
 describe('AgentsPanel', () => {
   it('compares agents and where each fails most', () => {
     render(<AgentsPanel agents={agents} selected={null} onSelect={() => {}} />);
-    expect(screen.getByRole('meter', { name: 'residential containment' }).getAttribute('aria-valuenow')).toBe('20');
+    expect(screen.getByRole('meter', { name: 'residential handled by AI alone' }).getAttribute('aria-valuenow')).toBe('20');
     expect(screen.getByText('Fails most on misunderstood the caller (31%)')).toBeTruthy();
     expect(screen.getByText('Fails most on missing action (35%)')).toBeTruthy();
   });

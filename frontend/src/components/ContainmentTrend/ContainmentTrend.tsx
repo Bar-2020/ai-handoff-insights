@@ -34,7 +34,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
     <div className={styles.tooltip}>
       <div className={styles.tooltipValue}>
         <span className={styles.key} style={{ background: PRIMARY_COLOR }} aria-hidden="true" />
-        <strong>{point.containment === null ? 'no calls' : `${point.containment}%`}</strong> contained
+        <strong>{point.containment === null ? 'no calls' : `${point.containment}%`}</strong> handled by AI alone
       </div>
       <div className={styles.tooltipMeta}>
         {point.label}, {formatCount(point.calls)} calls
@@ -63,8 +63,8 @@ export function ContainmentTrend({ trend, range, stale, className }: Containment
 
   return (
     <Card
-      title="Containment rate over time"
-      subtitle={range === '24h' ? 'Share of calls the AI finished alone, per hour (UTC)' : 'Share of calls the AI finished alone, per day (UTC)'}
+      title="Handled by AI alone, over time"
+      subtitle={range === '24h' ? 'Share of calls the AI finished with no handoff, per hour (UTC)' : 'Share of calls the AI finished with no handoff, per day (UTC)'}
       className={className}
       stale={stale}
       table={() => (
@@ -73,7 +73,7 @@ export function ContainmentTrend({ trend, range, stale, className }: Containment
             <tr>
               <th>{range === '24h' ? 'Hour' : 'Day'}</th>
               <th className="num">Calls</th>
-              <th className="num">Containment</th>
+              <th className="num">Handled by AI alone</th>
             </tr>
           </thead>
           <tbody>
