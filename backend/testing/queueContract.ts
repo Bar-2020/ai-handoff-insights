@@ -125,4 +125,81 @@ export function describeQueueContract(name: string, createQueue: QueueFactory): 
       expect(tries).toBe(1);
     });
   });
+
+  describe(`${name}: requeue`, () => {
+    /** A worker that counts runs per call and can hold a run open. */
+    async function countingWorker() {
+      const queue = await newQueue();
+      const runs = new Map<string, number>();
+      let gate: Promise<void> = Promise.resolve();
+      queue.startWorker(
+        async (callId) => {
+          runs.set(callId, (runs.get(callId) ?? 0) + 1);
+          await gate;
+        },
+        { concurrency: 2 },
+      );
+      return { queue, runs, hold: (until: Promise<void>) => (gate = until) };
+    }
+
+    it('runs a finished job again', async () => {
+      const { queue, runs } = await countingWorker();
+      await queue.enqueue('freeswitch:a');
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(1));
+      expect(await queue.enqueue('freeswitch:a')).toBe(false);
+
+      expect(await queue.requeue('freeswitch:a')).toBe(true);
+      await vi.waitFor(() => expect(runs.get('freeswitch:a')).toBe(2));
+      await vi.waitFor(async () => expect(await queue.counts()).toEqual({ pending: 0, processing: 0, done: 1, failed: 0 }));
+    });
+
+    it('queues a call that has no job yet', async () => {
+      const { queue, runs } = await countingWorker();
+      expect(await queue.requeue('freeswitch:new')).toBe(true);
+      await vi.waitFor(() => expect(runs.get('freeswitch:new')).toBe(1));
+    });
+
+    it('does not queue a call whose job is running or waiting', async () => {
+      const { queue, runs, hold } = await countingWorker();
+      let release!: () => void;
+      hold(new Promise<void>((resolve) => (release = resolve)));
+      await queue.enqueue('freeswitch:a');
+      await vi.waitFor(async () => expect((await queue.counts()).processing).toBe(1));
+      expect(await queue.requeue('freeswitch:a')).toBe(false);
+      release();
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(1));
+      expect(runs.get('freeswitch:a')).toBe(1);
+    });
+
+    it('queues a call once when asked twice at the same time', async () => {
+      const { queue, runs } = await countingWorker();
+      await queue.enqueue('freeswitch:a');
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(1));
+      const answers = await Promise.all([queue.requeue('freeswitch:a'), queue.requeue('freeswitch:a')]);
+      expect(answers.filter(Boolean)).toHaveLength(1);
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(1));
+      expect(runs.get('freeswitch:a')).toBe(2);
+    });
+
+    it('gives a failed job fresh attempts', async () => {
+      const queue = await newQueue();
+      let healthy = false;
+      let tries = 0;
+      queue.startWorker(
+        async () => {
+          tries += 1;
+          if (!healthy) throw new Error('quota exceeded');
+        },
+        { concurrency: 1 },
+      );
+      await queue.enqueue('freeswitch:a');
+      await vi.waitFor(async () => expect((await queue.counts()).failed).toBe(1));
+      expect(tries).toBe(3);
+
+      healthy = true;
+      expect(await queue.requeue('freeswitch:a')).toBe(true);
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(1));
+      expect(tries).toBe(4);
+    });
+  });
 }

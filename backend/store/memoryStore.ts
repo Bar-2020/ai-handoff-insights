@@ -45,6 +45,10 @@ export class MemoryStore implements Store {
     return { created: true };
   }
 
+  async replaceInsight(insight: CallInsight): Promise<void> {
+    this.insights.set(insight.callId, structuredClone(insight));
+  }
+
   async getInsight(callId: string): Promise<CallInsight | null> {
     const insight = this.insights.get(callId);
     return insight ? structuredClone(insight) : null;

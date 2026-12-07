@@ -63,9 +63,15 @@ export class MemoryQueue implements JobQueue {
   async retry(callId: string): Promise<boolean> {
     const job = this.jobs.get(callId);
     if (!job || job.state !== 'failed') return false;
-    Object.assign(job, { state: 'waiting', attempts: 0, error: null, updatedAt: Date.now() });
-    this.line.push(callId);
-    this.dispatch();
+    this.restart(job);
+    return true;
+  }
+
+  async requeue(callId: string): Promise<boolean> {
+    const job = this.jobs.get(callId);
+    if (!job) return this.enqueue(callId);
+    if (job.state !== 'completed' && job.state !== 'failed') return false;
+    this.restart(job);
     return true;
   }
 
@@ -73,6 +79,13 @@ export class MemoryQueue implements JobQueue {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
     for (const worker of this.workers) worker.closed = true;
+  }
+
+  /** Puts a finished job back in line with fresh attempts. */
+  private restart(job: MemoryJob): void {
+    Object.assign(job, { state: 'waiting', attempts: 0, error: null, updatedAt: Date.now() });
+    this.line.push(job.callId);
+    this.dispatch();
   }
 
   /** Hands waiting jobs to workers with free slots. Runs on every change; there is no timer. */

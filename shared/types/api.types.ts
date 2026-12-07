@@ -107,6 +107,16 @@ export interface CallListItem {
   category: FailureCategory | null;
   topic: Topic | null;
   evidenceQuote: string | null;
+  /** The model that wrote the analysis, or null while the call has none. */
+  provider: string | null;
+  model: string | null;
+  analyzedAt: string | null;
+}
+
+/** How many analyzed calls each analysis provider handled. */
+export interface ProviderTally {
+  provider: string;
+  calls: number;
 }
 
 export interface CallDetail {
@@ -130,6 +140,32 @@ export interface ProviderSettings {
 
 export interface CallsResponse {
   calls: CallListItem[];
+  /** Analyzed calls per provider for the same range, agent and reason, ignoring the provider filter. */
+  providers: ProviderTally[];
+}
+
+/** One model and the calls it analyzed. */
+export interface ModelTally {
+  provider: string;
+  model: string;
+  calls: number;
+}
+
+/** Which models analyzed the calls in a time range, and how many a re-analysis would redo. */
+export interface AnalysisResponse {
+  range: TimeRange;
+  /** The model that analyzes calls now. */
+  active: { provider: string; model: string };
+  models: ModelTally[];
+  /** Calls in the range whose analysis came from a model other than the active one. */
+  outdated: number;
+  /** Analysis jobs waiting or running, for all calls. While this is above 0 the numbers are still changing. */
+  inLine: number;
+}
+
+export interface ReanalyzeResponse {
+  /** Calls put back in line. Calls already waiting or running are not counted. */
+  queued: number;
 }
 
 export interface JobsResponse {

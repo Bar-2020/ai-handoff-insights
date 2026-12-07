@@ -2,6 +2,7 @@ import type { FailureCategory, TimeRange } from '../../../shared/types/insight.t
 
 export type {
   AgentRow,
+  AnalysisResponse,
   CallDetail,
   CallListItem,
   CallsResponse,
@@ -9,8 +10,11 @@ export type {
   JobsResponse,
   Kpis,
   LiveMinute,
+  ModelTally,
   ProviderOption,
   ProviderSettings,
+  ProviderTally,
+  ReanalyzeResponse,
   ReasonRow,
   StatsResponse,
   TrendPoint,
@@ -28,6 +32,8 @@ export interface Filters {
 
 export interface CallsQuery extends Filters {
   category: FailureCategory | null;
+  /** Only calls this analysis provider analyzed. Null means any. */
+  provider: string | null;
   limit?: number;
 }
 

@@ -9,11 +9,13 @@ import { JobStatus } from '../components/JobStatus/JobStatus';
 import { KpiTiles } from '../components/KpiTiles/KpiTiles';
 import { LiveIngest } from '../components/LiveIngest/LiveIngest';
 import { ProviderSwitcher } from '../components/ProviderSwitcher/ProviderSwitcher';
+import { ReanalyzeButton } from '../components/ReanalyzeButton/ReanalyzeButton';
 import { ReasonsLeaderboard } from '../components/ReasonsLeaderboard/ReasonsLeaderboard';
 import { RefreshStatus } from '../components/RefreshStatus/RefreshStatus';
 import { ShareBar } from '../components/ShareBar/ShareBar';
 import { TopFixes } from '../components/TopFixes/TopFixes';
 import { POLL_MS } from '../hooks/types';
+import { useAnalysis, useReanalyze } from '../hooks/useAnalysis';
 import { useCall, useCalls } from '../hooks/useCalls';
 import { useInsights, useRefreshSummary } from '../hooks/useInsights';
 import { useJobs, useRetryJob } from '../hooks/useJobs';
@@ -33,11 +35,18 @@ export function App() {
   const runSummary = useRefreshSummary();
   const provider = useProvider();
   const setProvider = useSetProvider();
+  const analysis = useAnalysis(filters.range);
+  const reanalyze = useReanalyze(filters.range);
   const stats = useLiveStats();
   const jobs = useJobs();
   const retry = useRetryJob();
   const calls = useCalls(
-    { ...filters, category: drawer.kind === 'calls' ? drawer.category : null, limit: 100 },
+    {
+      ...filters,
+      category: drawer.kind === 'calls' ? drawer.category : null,
+      provider: drawer.kind === 'calls' ? drawer.provider : null,
+      limit: 100,
+    },
     drawer.kind === 'calls',
   );
   const call = useCall(drawer.kind === 'call' ? drawer.callId : null);
@@ -45,14 +54,25 @@ export function App() {
   const data = insights.data;
   const stale = insights.isPlaceholderData;
 
-  const showCalls = (category: FailureCategory | null) => setDrawer({ kind: 'calls', category });
+  const showCalls = (category: FailureCategory | null, provider: string | null = null) => setDrawer({ kind: 'calls', category, provider });
   const openCall = (callId: string) =>
-    setDrawer((current) => ({ kind: 'call', callId, from: current.kind === 'calls' ? { category: current.category } : null }));
+    setDrawer((current) => ({
+      kind: 'call',
+      callId,
+      from: current.kind === 'calls' ? { category: current.category, provider: current.provider } : null,
+    }));
   const closeDrawer = useCallback(() => setDrawer({ kind: 'closed' }), []);
 
   let drawerView: CallDrawerView | null = null;
   if (drawer.kind === 'calls') {
-    drawerView = { kind: 'calls', category: drawer.category, calls: calls.data?.calls, loading: calls.isLoading };
+    drawerView = {
+      kind: 'calls',
+      category: drawer.category,
+      provider: drawer.provider,
+      calls: calls.data?.calls,
+      providers: calls.data?.providers ?? [],
+      loading: calls.isLoading,
+    };
   } else if (drawer.kind === 'call') {
     drawerView = {
       kind: 'call',
@@ -65,12 +85,19 @@ export function App() {
 
   return (
     <div className={styles.page}>
-      <Header filters={filters} onFiltersChange={setFilters} agents={data?.agents ?? []}>
+      <Header filters={filters} onFiltersChange={setFilters} agents={data?.agents ?? []} onShowCalls={() => showCalls(null)}>
         <ProviderSwitcher
           settings={provider.data}
           onChange={(id) => setProvider.mutate(id)}
           pending={setProvider.isPending}
           error={setProvider.error?.message ?? null}
+        />
+        <ReanalyzeButton
+          analysis={analysis.data}
+          range={filters.range}
+          pending={reanalyze.isPending}
+          error={reanalyze.error?.message ?? null}
+          onReanalyze={() => reanalyze.mutate()}
         />
         <RefreshStatus
           updatedAt={insights.dataUpdatedAt}
@@ -138,7 +165,8 @@ export function App() {
         <CallDrawer
           view={drawerView}
           onClose={closeDrawer}
-          onBack={() => drawer.kind === 'call' && drawer.from && showCalls(drawer.from.category)}
+          onBack={() => drawer.kind === 'call' && drawer.from && showCalls(drawer.from.category, drawer.from.provider)}
+          onProviderChange={(provider) => drawer.kind === 'calls' && showCalls(drawer.category, provider)}
           onOpenCall={openCall}
           onRetry={(callId) => retry.mutate(callId)}
         />

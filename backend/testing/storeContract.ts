@@ -30,6 +30,27 @@ export function describeStoreContract(name: string, createStore: () => Promise<S
       expect(between).toHaveLength(1);
     });
 
+    it('replaces the insight when asked, keeping one per call', async () => {
+      const store = await createStore();
+      await store.upsertCall(makeCall());
+      await store.saveInsight(makeInsight({ provider: 'mock', model: 'rules-v1' }));
+      await store.replaceInsight(
+        makeInsight({ provider: 'gemini', model: 'gemini-test', category: 'misunderstanding', detail: 'Misheard the plan name', analyzedAt: '2026-12-01T11:00:00.000Z' }),
+      );
+      expect(await store.getInsight('freeswitch:a1b2c3')).toMatchObject({
+        provider: 'gemini',
+        model: 'gemini-test',
+        category: 'misunderstanding',
+        detail: 'Misheard the plan name',
+        analyzedAt: '2026-12-01T11:00:00.000Z',
+      });
+      const between = await store.insightsBetween(new Date('2026-12-01T00:00:00Z'), new Date('2026-12-02T00:00:00Z'));
+      expect(between).toHaveLength(1);
+      // The call has an insight, so it is not waiting for analysis.
+      await store.upsertTranscript(makeTranscript());
+      expect(await store.callsAwaitingAnalysis(10)).toEqual([]);
+    });
+
     it('lists complete, unanalyzed calls the AI did not finish', async () => {
       const store = await createStore();
       await store.upsertCall(makeCall({ nativeId: 'ready' }));

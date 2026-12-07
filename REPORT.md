@@ -111,7 +111,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 - **Specific gaps, counted.** A category says what kind of problem it is, and the gap says what to fix ("Price of the 1 Gbps fiber plan"). The prompt asks for short, plain English phrases so the same gap gets the same words in every language, and code groups them ignoring case and spacing.
 - **Quotes must be real.** An answer whose quote is not in the transcript is rejected. This is the main guard against made-up reasons, and every reason links to calls you can read.
 - **Planned vs avoidable handoffs.** A handoff is planned when it is by design ("policy requires a human", "caller asked for a human") and avoidable when the AI failed. Mixing them hides the fixable part, so planned ones are marked and kept out of the fixes.
-- **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard, and each insight records which model wrote it.
+- **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard, and each insight records which model wrote it. Switching only changes new calls, so a Re-analyze button redoes the calls of the selected range with the active model, and the call list shows which model wrote each analysis. A new analysis replaces the old one only after it passes validation.
 - **AI agent profiles.** Each call carries the profile of the agent that answered it (the `ai_agent` variable). Every panel filters by agent and one panel compares them, because a small model for home customers and a large one for business customers fail in different ways.
 - **Hebrew and English calls.** Omnitelecom's AI agents speak Hebrew, so the synthetic calls are 70% Hebrew and 30% English. Quotes stay in the caller's language, while labels and gaps are in English so they can be counted.
 - **Share bar, not a pie.** Lengths on one line are easier to compare than angles, and colors stay tied to the reason, not its rank.
@@ -127,7 +127,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 - Workers that mask personal data, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
 - Gemini, OpenAI-compatible and rule-based providers, switchable from the dashboard.
 - `npm run test:accuracy` (accuracy against the known labels) and `npm run smoke` (checks a running stack).
-- 195 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end, and the React components.
+- 238 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end, and the React components.
 
 ### Real versus simulated
 

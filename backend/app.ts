@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type ErrorRequestHandler, type Express } from 'express';
+import { analysisRoutes } from './api/analysis.routes.js';
 import { callsRoutes } from './api/calls.routes.js';
 import { insightsRoutes } from './api/insights.routes.js';
 import { jobsRoutes } from './api/jobs.routes.js';
@@ -21,6 +22,7 @@ export function createApp({ config, store, queue, ingest, registry, summaries }:
   app.use('/api', callsRoutes(store, queue));
   app.use('/api', jobsRoutes(queue));
   app.use('/api', settingsRoutes(registry));
+  app.use('/api', analysisRoutes(store, queue, registry));
 
   if (existsSync(config.frontendDir)) {
     app.use(express.static(config.frontendDir));

@@ -40,6 +40,13 @@ DATABASE_URL=postgres://user:pass@localhost:5432/test REDIS_URL=redis://localhos
 
 The default model is a set of offline keyword rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the dashboard's "Analysis model" menu. For Gemini, copy `.env.example` to `.env`, put your key after `GEMINI_API_KEY=` (get one at https://aistudio.google.com/apikey) and run `npm run docker:up` again. Without Docker, start with `GEMINI_API_KEY=your-key npm run dev`. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
 
+**Analyzing the past calls with the model too.** The simulator sends 14 days of past calls as soon as it starts, and they are analyzed by whichever model is active at that moment. Two ways to have Gemini analyze them:
+
+- **From the first start:** in `.env` set `LLM_PROVIDER=gemini` next to the key before the first `npm run docker:up` (or run `LLM_PROVIDER=gemini GEMINI_API_KEY=your-key npm run dev`). That is about 1,200 requests at once, so use a key whose rate limit allows it. A model picked on the dashboard is saved in the database and wins over `LLM_PROVIDER`.
+- **After the switch:** picking a model only changes how new calls are analyzed. When the calls in the selected time range were analyzed by another model, a "Re-analyze N calls with Gemini" button appears next to the menu. It asks first, because it sends the masked transcripts to the model and spends your quota. It covers the range chosen at the top (choose "Last 30 days" to cover everything), and the button shows how many calls are still in line. A call's earlier analysis is replaced only when the new one passes the checks, so a call the model fails on keeps its old result and appears under "Analysis jobs" with a Retry button. Start with "Last 24 hours" if your key has a low rate limit.
+
+**Seeing which model analyzed a call.** "All calls" in the header lists every call the AI did not finish in the selected range, newest first, and each row names the model and when it analyzed the call. The "Analyzed by" menu above the list shows only one model's calls, with a count per model, so a call that ended a minute ago and was analyzed by Gemini is easy to tell from older ones analyzed by the offline rules. An open call shows the same under its reason.
+
 | Provider | Settings |
 | --- | --- |
 | Gemini | `GEMINI_API_KEY`, optional `GEMINI_MODEL` (default `gemini-3.5-flash`) |
@@ -64,7 +71,7 @@ It prints accuracy per category and language and the most common mistakes. The m
 | `RUN_WORKER` | `true` without Redis | app: also analyze calls in the app process |
 | `WORKER_CONCURRENCY` | `4` | worker: calls analyzed at the same time |
 | `INGEST_TOKEN` | `dev-ingest-token` | app and simulators: shared secret for `/ingest` |
-| `LLM_PROVIDER` | `mock` | app, worker: model until one is picked on the dashboard. Ignored if its key is missing |
+| `LLM_PROVIDER` | `mock` | app, worker: model until one is picked on the dashboard. Set it before the first start to analyze the past calls with it too. Ignored if its key is missing |
 | `SUMMARY_INTERVAL_MIN` | `2` | app: how often "What to fix first" is rewritten |
 | `CALLS_PER_MIN`, `BACKFILL_DAYS`, `BACKFILL_PER_DAY` | 3, 14, 120 | simulator |
 
@@ -78,7 +85,7 @@ AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) �
 
 1. Ingest turns each FreeSWITCH record into one call record, stored by call id, so a resent record changes nothing. The AI agent's transcript is stored the same way. A call is analyzed once both have arrived, in either order.
 2. If the AI did not finish the call, one job is queued with the call id as the job id, so a call is never queued twice.
-3. A worker masks phone numbers, ids and emails, then asks the active model for a reason, topic, turn, quote and the specific gap (for example "Price of the 1 Gbps fiber plan"). The answer is rejected if the category or topic is unknown, the turn does not exist, or the quote is not word for word in the transcript. A rejection counts as a failed attempt.
+3. A worker masks phone numbers, ids and emails, then asks the active model for a reason, topic, turn, quote and the specific gap (for example "Price of the 1 Gbps fiber plan"). The answer is rejected if the category or topic is unknown, the turn does not exist, or the quote is not word for word in the transcript. A rejection counts as a failed attempt. A call that another model analyzed earlier is analyzed again only when someone presses Re-analyze, and its old result stays until the new one passes these checks.
 4. A job gets 3 attempts, 30 s and then 60 s apart. After that it stays in the failed list, shown on the dashboard with its error and a Retry button. If a worker crashes, another picks its job up.
 5. Code counts the results. Each reason on the dashboard opens to a list of its specific gaps with a call count each, so "missing knowledge" becomes "which prices, which areas". Every 2 minutes the app counts the insights per range and agent and asks the model to word the top fixes. Any number in that text that is not in the counts is rejected, and a template writes the text if the model fails.
 6. The dashboard polls every 2 minutes (live panels every 10 s) and pauses while the tab is hidden.
@@ -125,7 +132,7 @@ Content-Type: application/json
 
 ## API
 
-`GET /api/health`, `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs`, `POST /api/jobs/:id/retry`, `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`.
+`GET /api/health`, `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=&provider=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs`, `POST /api/jobs/:id/retry`, `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`, `GET /api/analysis?range=` (which models analyzed the calls, and how many the active model has not), `POST /api/analysis/reanalyze` with `{"range": "7d"}`.
 
 ## Project layout
 
@@ -135,7 +142,7 @@ backend/       Node app: API, ingest, queue, analysis and the worker
   api/         dashboard endpoints
   cli/         accuracy test and smoke check
   ingest/      HTTP routes, FreeSWITCH record parser
-  jobs/        queue interface, BullMQ and in-memory queues, enqueue rule, re-queue check, worker loop
+  jobs/        queue interface, BullMQ and in-memory queues, enqueue rule, re-queue check, re-analysis, worker loop
   privacy/     masking of personal data
   store/       store interface, Postgres and in-memory stores, schema
   testing/     helpers, fixtures and shared test suites; only tests use these

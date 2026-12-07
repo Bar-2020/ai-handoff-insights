@@ -1,4 +1,5 @@
 import type {
+  AnalysisResponse,
   CallDetail,
   CallsQuery,
   CallsResponse,
@@ -6,7 +7,9 @@ import type {
   InsightsResponse,
   JobsResponse,
   ProviderSettings,
+  ReanalyzeResponse,
   StatsResponse,
+  TimeRange,
 } from './types';
 import { ApiError } from './types';
 
@@ -40,7 +43,14 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     }),
-  calls: ({ range, agent, category, limit }: CallsQuery) =>
-    request<CallsResponse>(`/api/calls?${query({ range, agent, category, limit })}`),
+  calls: ({ range, agent, category, provider, limit }: CallsQuery) =>
+    request<CallsResponse>(`/api/calls?${query({ range, agent, category, provider, limit })}`),
+  analysis: (range: TimeRange) => request<AnalysisResponse>(`/api/analysis?${query({ range })}`),
+  reanalyze: (range: TimeRange) =>
+    request<ReanalyzeResponse>('/api/analysis/reanalyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ range }),
+    }),
   call: (callId: string) => request<CallDetail>(`/api/calls/${encodeURIComponent(callId)}`),
 };

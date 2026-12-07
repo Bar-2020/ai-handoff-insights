@@ -79,3 +79,15 @@
   border-radius: 6px;
   background: var(--surface);
 }
+
+.calls {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.calls:hover {
+  background: var(--hover);
+}

@@ -101,6 +101,20 @@ export class BullMqQueue implements JobQueue {
     return true;
   }
 
+  async requeue(callId: string): Promise<boolean> {
+    const job = await this.queue.getJob(jobIdOf(callId));
+    if (!job) return this.enqueue(callId);
+    const state = await job.getState();
+    if (state !== 'completed' && state !== 'failed') return false;
+    try {
+      await job.retry(state, { resetAttemptsMade: true, resetAttemptsStarted: true });
+    } catch {
+      // Another request moved the job first (a double click): it is in line already.
+      return false;
+    }
+    return true;
+  }
+
   async close(): Promise<void> {
     await Promise.all(this.workers.map((worker) => worker.close()));
     await this.queue.close();
