@@ -1,6 +1,6 @@
 # AI Handoff Insights
 
-Shows a contact-center manager why AI voice agents hand calls to humans, and what to fix first. It reads FreeSWITCH call records and the AI agent's transcripts. An LLM labels every call the AI did not finish, and code counts the results.
+Shows a contact-center manager why AI voice agents hand calls to humans, and what to fix first. It reads call records from FreeSWITCH (an open-source phone system used in call centers) and the AI agent's transcripts. A large language model (LLM) labels every call the AI did not finish, and code counts the results.
 
 Built for an AI product discovery assignment. FreeSWITCH and the AI agent are simulated; everything after the ingest endpoints is real. The write-up is in [REPORT.md](REPORT.md). Settings, real FreeSWITCH setup, the API and all decisions are in [docs/details.md](docs/details.md).
 
@@ -45,11 +45,11 @@ AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) �
 
 - **After the call, not live.** Finding why the AI fails takes many calls. Batch analysis is cheaper and adds no latency to calls.
 - **The AI agent's own transcripts.** No second speech-to-text pass on Hebrew phone audio.
-- **A simulator that uses the real format** (`mod_json_cdr`). Connecting a real FreeSWITCH is configuration, not code.
-- **FreeSWITCH only.** Asterisk does the same job but needs a live connection to read calls. Supporting both added complexity without changing what the feature shows.
+- **A simulator that uses the real format.** FreeSWITCH's `mod_json_cdr` module posts a JSON record of each finished call, and the simulator sends the same record. Connecting a real FreeSWITCH is configuration, not code.
+- **FreeSWITCH only.** Asterisk, another open-source phone system, does the same job but needs a live connection to read calls. Supporting both added complexity without changing what the feature shows.
 - **The LLM labels, code counts.** Every number is counted in code, and every quote must appear in the call.
-- **Planned vs avoidable handoffs.** Calls that must go to a human by policy are kept apart from real failures.
-- **BullMQ.** Jobs are pushed to workers, and the call id is the job id, so no call is analyzed twice.
+- **Planned vs avoidable handoffs.** Handoffs the policy requires (such as cancellations) are kept apart from real failures, so the fixable ones stand out.
+- **BullMQ, a job queue on Redis.** Jobs are pushed to workers, and the call id is the job id, so no call is analyzed twice.
 
 ## Future work
 

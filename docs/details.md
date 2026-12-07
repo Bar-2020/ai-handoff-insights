@@ -1,6 +1,6 @@
 # Details
 
-Reference for the [README](../README.md): settings, connecting a real FreeSWITCH, how the code is laid out, and every design decision.
+Reference for the [README](../README.md): settings, connecting a real FreeSWITCH, how the code is laid out, and the design decisions.
 
 ## Running
 
@@ -15,7 +15,7 @@ DATABASE_URL=postgres://user:pass@localhost:5432/test REDIS_URL=redis://localhos
 
 ## Using a real model
 
-The default model is a set of offline rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the "Analysis model" dropdown. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
+The default model is a set of offline keyword rules (`mock`), so everything works without a key. To use a large language model (LLM), set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the "Analysis model" menu. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
 
 | Provider | Settings |
 | --- | --- |
@@ -23,14 +23,14 @@ The default model is a set of offline rules (`mock`), so everything works withou
 | OpenAI | `OPENAI_API_KEY`, `OPENAI_MODEL` |
 | Ollama, vLLM, Azure OpenAI | `OPENAI_BASE_URL`, `OPENAI_MODEL`, and a key if the server needs one. From Docker, a local Ollama is `http://host.docker.internal:11434/v1` |
 
-To measure a model against the labels of the synthetic calls:
+To measure a model against the known labels of the synthetic calls:
 
 ```bash
 npm run test:accuracy                                   # mock
 npm run test:accuracy -- --provider gemini --count 100
 ```
 
-It prints accuracy per category and language and the most common mistakes. The mock scores 100% because its rules were written for the same synthetic data, so that number says nothing about quality. The test is there to compare real models and prompt changes.
+It prints accuracy per category and language and the most common mistakes. The mock scores 100% because its rules were written for the same synthetic data, so that number says nothing about quality. The test is for comparing real models and prompt changes.
 
 ## Environment variables
 
@@ -47,7 +47,7 @@ It prints accuracy per category and language and the most common mistakes. The m
 
 ## Connecting a real FreeSWITCH
 
-Load `mod_json_cdr` and point it at the app (`conf/autoload_configs/json_cdr.conf.xml`):
+FreeSWITCH can post a JSON record of every finished call to a web address. Load its `mod_json_cdr` module and point it at the app (`conf/autoload_configs/json_cdr.conf.xml`):
 
 ```xml
 <configuration name="json_cdr.conf" description="JSON CDR">
@@ -63,7 +63,7 @@ Load `mod_json_cdr` and point it at the app (`conf/autoload_configs/json_cdr.con
 </configuration>
 ```
 
-The parser reads the standard call times, the `mod_callcenter` variables (`cc_queue_joined_epoch`, `cc_queue_answered_epoch`, `cc_queue_terminated_epoch` and their variants) and two variables the AI agent sets on the channel before it ends its part: `ai_outcome` (`resolved`, `handoff` or `caller_hangup`) and `ai_agent` (the agent profile). Without `ai_outcome` it falls back to `sip_hangup_disposition`. Form-encoded and raw JSON bodies both work.
+The parser reads the standard call times, the queue variables of FreeSWITCH's `mod_callcenter` module (`cc_queue_joined_epoch`, `cc_queue_answered_epoch`, `cc_queue_terminated_epoch` and their variants) and two variables the AI agent sets on the call before it ends its part: `ai_outcome` (`resolved`, `handoff` or `caller_hangup`) and `ai_agent` (the agent profile, for example a small model for home customers). Without `ai_outcome` it falls back to `sip_hangup_disposition`. Form-encoded and raw JSON bodies both work.
 
 **The AI agent service** posts each transcript when its part of the call ends:
 
@@ -85,45 +85,33 @@ Content-Type: application/json
 
 A call is analyzed once both its record and its transcript have arrived, in either order.
 
-## Flow
+## How a call is processed
 
-```
-freeswitch-sim ──HTTP mod_json_cdr──▶ ┌────────────────────┐        ┌──────────┐
-  AI bot ─────HTTP transcripts──────▶ │ app                │◀──────▶│ Postgres │ calls, transcripts, insights,
-                                      │ ingest, API, UI,   │        └──────────┘ summaries, settings
-                                      │ summary scheduler  │──jobs─▶┌──────────┐
-                                      └────────────────────┘        │ Redis    │ BullMQ queue
-                                                                    └────┬─────┘
-                                      ┌────────────────────┐  jobs pushed│
-                                      │ worker (x N)       │◀────────────┘
-                                      │ redact, ask model, │──insights──▶ Postgres
-                                      │ validate, save     │
-                                      └────────────────────┘
-```
+The diagram is in the [README](../README.md#how-it-works).
 
-1. Ingest turns each FreeSWITCH record into one `CallRecord` and upserts it by call id, so a resent record changes nothing.
-2. When a call has both its record and its transcript and the AI did not finish it, one job is queued with the call id as its job id.
-3. A worker takes the job, masks phone numbers, ids and emails, sends the whole transcript to the active model and gets back a category, topic, turn, quote and the specific gap. It checks the answer: known category and topic, a turn index that exists, and a quote that appears word for word in the transcript. A failed check counts as a failed attempt.
-4. A job gets 3 attempts, 30 s and then 60 s apart. After that it stays in the failed list, and the dashboard shows it with its error and a Retry button. A crashed worker's job is picked up again by another worker.
-5. Every 2 minutes the app counts the insights per range and agent, asks the model to word the top fixes, and rejects any number in the text that is not in the counts. If the model fails, a template writes the text.
+1. Ingest turns each FreeSWITCH record into one call record, stored by call id, so a resent record changes nothing.
+2. When a call has both its record and its transcript and the AI did not finish it, one job is queued with the call id as the job id.
+3. A worker masks phone numbers, ids and emails, sends the transcript to the active model and gets back a category, topic, turn, quote and gap. It rejects the answer if the category or topic is unknown, the turn does not exist, or the quote is not word for word in the transcript. A rejection counts as a failed attempt.
+4. A job gets 3 attempts, 30 s and then 60 s apart. After that it stays in the failed list, shown on the dashboard with its error and a Retry button. If a worker crashes, another picks its job up.
+5. Every 2 minutes the app counts the insights per range and agent and asks the model to word the top fixes. Any number in that text that is not in the counts is rejected, and a template writes the text if the model fails.
 6. The dashboard polls every 2 minutes (live panels every 10 s) and pauses while the tab is hidden.
 
 ## Folders
 
 ```
-shared/        types, failure taxonomy, synthetic call scenarios (Hebrew and English)
+shared/        types, failure categories, synthetic call scenarios (Hebrew and English)
 simulator/     FreeSWITCH simulator (mod_json_cdr POSTs) and AI bot transcripts
 server/
-  ingest/      HTTP routes, FreeSWITCH CDR parser
-  jobs/        JobQueue interface, BullMQ and in-memory queues, enqueue rule, reconcile sweep
-  analysis/    prompt, schema, validation, providers (Gemini, OpenAI-compatible, mock), aggregation, summary
-  store/       Store interface, Postgres and in-memory stores, schema.sql
-  privacy/     redaction
+  ingest/      HTTP routes, FreeSWITCH record parser
+  jobs/        job queue interface, BullMQ and in-memory queues, enqueue rule, re-queue check
+  analysis/    prompt, schema, validation, providers (Gemini, OpenAI-compatible, mock), counting, summary
+  store/       store interface, Postgres and in-memory stores, schema.sql
+  privacy/     masking of personal data
   api/         dashboard endpoints
   cli/         accuracy test and smoke
 worker/        standalone worker process
 web/src/       React dashboard; one folder per component (Name.tsx, Name.module.css, Name.types.ts)
-tests/         mirrors the folders above; fixtures are real-shaped FreeSWITCH CDR samples
+tests/         mirrors the folders above; fixtures are real-shaped FreeSWITCH records
 ```
 
 ## API
@@ -132,26 +120,21 @@ tests/         mirrors the folders above; fixtures are real-shaped FreeSWITCH CD
 
 ## All decisions
 
-- **Insights on calls, not live help.** The problem is "why does the AI fail", which needs many calls, not one. Batch analysis after the call is cheaper, can use the full transcript and never adds latency to a live call.
-- **Transcripts from the AI agent, not from audio.** The AI agent already turns speech into text to talk to the caller. Reusing its text avoids a second speech-to-text pass, which is the weakest part of any Hebrew voice pipeline.
-- **A simulator instead of a real PBX.** A real FreeSWITCH with an AI agent needs SIP clients, audio and a bot. The simulator sends what FreeSWITCH sends (`mod_json_cdr` bodies over HTTP), and the parser was tested on that format, so connecting a real FreeSWITCH is configuration, not code.
-- **FreeSWITCH only.** The brief names FreeSWITCH and Asterisk, and both do the same job here. FreeSWITCH sends each finished call as a plain HTTP request. Asterisk needs a live TCP login (AMI) that the app keeps open and reconnects, with several events per call to stitch together. Supporting both added that second path and a second simulator without changing what the feature shows. Everything after ingest works on one `CallRecord`, so adding Asterisk later is one ingest module.
-- **BullMQ on Redis for jobs.** Workers wait on Redis and get jobs pushed, with no polling. The call id is the job id, so a call is never queued twice; retries, backoff, stalled-job recovery and the failed list come built in. Postgres still holds all data. Because the call and its job are written to two systems, a sweep every 5 minutes re-queues any failed call that has a transcript but no insight.
-- **The LLM labels, code counts.** The model only picks a category, topic, turn and quote per call, from fixed lists, plus a short phrase for the specific gap. Every number on the dashboard is counted in code. The summary text is checked for numbers that are not in the counts.
-- **Specific gaps, counted.** A category says what kind of problem it is; the gap says what to fix ("Price of the 1 Gbps fiber plan", "Refund a duplicate charge"). The prompt asks for short, plain English phrases so the same gap gets the same words in every language, and code groups them ignoring case and spacing. Each reason on the dashboard opens to its gaps with a call count and an example call, and the fixes summary names the most common ones.
-- **Quotes must be real.** An answer whose quote is not in the transcript is rejected. This is the main guard against made-up reasons, and the dashboard links every reason to calls you can read.
-- **Planned vs avoidable.** "Policy requires a human" and "caller asked for a human" are by design. Mixing them with real failures hides the fixable part, so they are marked and kept out of the fixes.
-- **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard and stored, and each insight records which model wrote it.
-- **AI agent profiles.** Calls carry the agent profile that answered them (the `ai_agent` channel variable). Every panel filters by agent and one panel compares them, because a small model for home customers and a large one for business customers fail in different ways.
-- **Hebrew and English calls.** Omnitelecom's AI agents speak Hebrew, so the synthetic calls are 70% Hebrew and 30% English. That shows the part that matters: quotes stay in the caller's language and right to left, while labels and gaps are in English so they can be counted. A third language (Arabic was in an earlier version) added scripts to read without showing anything new.
-- **Share bar, not a pie.** The share of reasons is one bar of the top five plus the rest. Lengths on one line are easier to compare than angles, and colors stay tied to the reason, not its rank.
-- **Polling, not push.** The numbers change every few minutes. Polling every 2 minutes is simpler than WebSockets and pauses with the tab.
+- **Insights on calls, not live help.** "Why does the AI fail" needs many calls, not one. Analysis after the call is cheaper, can use the full transcript and never delays a live call.
+- **Transcripts from the AI agent, not from audio.** The agent already turns speech into text to talk to the caller. Reusing it avoids a second speech-to-text pass, the weakest part of any Hebrew voice pipeline.
+- **A simulator instead of a real phone system.** A real FreeSWITCH with an AI agent needs SIP clients, audio and a bot. The simulator sends what FreeSWITCH sends (`mod_json_cdr` bodies over HTTP) and the parser is tested on that format, so connecting a real FreeSWITCH is configuration, not code.
+- **FreeSWITCH only.** The brief names FreeSWITCH and Asterisk, and both do the same job here. FreeSWITCH sends each finished call as one HTTP request. Asterisk needs a live connection (its AMI event interface) that the app must log in to, keep open and reconnect, with several events per call to stitch together. Everything after ingest uses one call record, so adding Asterisk later is one ingest module.
+- **BullMQ on Redis for jobs.** BullMQ is a job queue library that uses Redis. Workers get jobs pushed instead of polling, the call id is the job id so a call is never queued twice, and retries, backoff, crashed-worker recovery and the failed list come built in. Because a call and its job live in two systems, a check every 5 minutes re-queues any call that has a transcript but no insight.
+- **The LLM labels, code counts.** The model picks a category, topic, turn and quote from fixed lists, plus a short phrase for the specific gap. Every dashboard number is counted in code, and the summary text is checked for numbers that are not in the counts.
+- **Specific gaps, counted.** A category says what kind of problem it is, and the gap says what to fix ("Price of the 1 Gbps fiber plan"). The prompt asks for short, plain English phrases so the same gap gets the same words in every language, and code groups them ignoring case and spacing.
+- **Quotes must be real.** An answer whose quote is not in the transcript is rejected. This is the main guard against made-up reasons, and every reason links to calls you can read.
+- **Planned vs avoidable handoffs.** A handoff is planned when it is by design ("policy requires a human", "caller asked for a human") and avoidable when the AI failed. Mixing them hides the fixable part, so planned ones are marked and kept out of the fixes.
+- **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard, and each insight records which model wrote it.
+- **AI agent profiles.** Each call carries the profile of the agent that answered it (the `ai_agent` variable). Every panel filters by agent and one panel compares them, because a small model for home customers and a large one for business customers fail in different ways.
+- **Hebrew and English calls.** Omnitelecom's AI agents speak Hebrew, so the synthetic calls are 70% Hebrew and 30% English. Quotes stay in the caller's language, while labels and gaps are in English so they can be counted. A third language (Arabic, in an earlier version) showed nothing new.
+- **Share bar, not a pie.** Lengths on one line are easier to compare than angles, and colors stay tied to the reason, not its rank.
+- **Polling, not push.** The numbers change every few minutes, so polling every 2 minutes is simpler than WebSockets and pauses with the tab.
 
 ## Future work
 
-- Judge each failure against the agent's own configuration (its prompt, tools and knowledge base version), and compare bot versions before and after a fix.
-- Alerts when a reason grows quickly, such as a new price list that the AI does not know.
-- Human review of a sample of insights, to measure each model on real calls instead of synthetic ones.
-- Sampling and a cheaper model for high volumes, with the larger model only for unclear cases.
-- Retention rules and per-tenant keys for transcripts.
-- A Hebrew interface.
+Judging each failure against the agent's own setup (prompt, tools, knowledge base version), alerts when a reason grows quickly, human review of a sample to measure models on real calls, sampling and a cheaper first model for high volumes, retention rules for transcripts, and a Hebrew interface.
