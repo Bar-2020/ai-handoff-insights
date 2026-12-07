@@ -17,6 +17,6 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["shared", "server", "worker", "simulator", "tests"],
-  "exclude": ["node_modules", "dist", "web", "tests/web"]
+  "include": ["shared", "backend", "simulator"],
+  "exclude": ["node_modules", "dist"]
 }

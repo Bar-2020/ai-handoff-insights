@@ -61,7 +61,7 @@ services:
   # Analysis workers. Scale with: docker compose up -d --scale worker=3
   worker:
     <<: *node
-    command: ["node", "dist/worker/index.js"]
+    command: ["node", "dist/backend/worker.js"]
     environment:
       <<: *backend-env
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
