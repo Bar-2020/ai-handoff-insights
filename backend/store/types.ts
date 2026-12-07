@@ -27,6 +27,8 @@ export interface CallStore {
 export interface InsightStore {
   /** First write wins: a second analysis of the same call is ignored. */
   saveInsight(insight: CallInsight): Promise<UpsertResult>;
+  /** Overwrites the call's insight. Used when a call is analyzed again by another model. */
+  replaceInsight(insight: CallInsight): Promise<void>;
   getInsight(callId: string): Promise<CallInsight | null>;
   /** Insights for calls that started in [from, to). */
   insightsBetween(from: Date, to: Date): Promise<CallInsight[]>;

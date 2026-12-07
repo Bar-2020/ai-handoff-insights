@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { CATEGORY_LABELS, TOPIC_LABELS } from '../../../../shared/taxonomy';
 import { formatDateTime, formatDuration, formatPercent } from '../../lib/format';
-import { OUTCOME_LABELS, pbxLabel } from '../../lib/labels';
+import { OUTCOME_LABELS, pbxLabel, providerLabel } from '../../lib/labels';
 import { CATEGORY_COLOR } from '../../theme/palette';
 import styles from './CallDrawer.module.css';
-import type { CallDrawerProps, CallListProps, CallViewProps } from './CallDrawer.types.ts';
+import type { CallDrawerProps, CallListProps, CallViewProps, ProviderFilterProps } from './CallDrawer.types.ts';
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
@@ -25,6 +25,25 @@ function withQuote(text: string, quote: string | undefined) {
       <mark className={styles.mark}>{match[0]}</mark>
       {text.slice(end)}
     </>
+  );
+}
+
+/** Which analysis model's calls to list. Keeps a provider on offer after its last call moved to another model. */
+function ProviderFilter({ selected, providers, onChange }: ProviderFilterProps) {
+  const options = providers.some((p) => p.provider === selected) || selected === null ? providers : [...providers, { provider: selected, calls: 0 }];
+  const total = providers.reduce((sum, p) => sum + p.calls, 0);
+  return (
+    <label className={styles.filter}>
+      <span>Analyzed by</span>
+      <select value={selected ?? ''} onChange={(event) => onChange(event.target.value || null)}>
+        <option value="">All models ({total})</option>
+        {options.map((option) => (
+          <option key={option.provider} value={option.provider}>
+            {providerLabel(option.provider)} ({option.calls})
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -51,6 +70,11 @@ function CallList({ calls, onOpenCall }: CallListProps) {
               </span>
             ) : (
               <span className={styles.muted}>Not analyzed yet</span>
+            )}
+            {call.provider && call.analyzedAt && (
+              <span className={styles.analyzer}>
+                <span className={styles.chip}>{providerLabel(call.provider)}</span> {call.model}, {formatDateTime(call.analyzedAt)}
+              </span>
             )}
           </button>
         </li>
@@ -103,7 +127,8 @@ function CallView({ detail, onRetry }: CallViewProps) {
             <span className={styles.label}>Suggested fix</span> {insight.suggestedFix}
           </p>
           <p className={styles.muted}>
-            {insight.provider} ({insight.model}), confidence {formatPercent(insight.confidence)}, failed at turn {insight.failureTurn}
+            Analyzed by <span className={styles.chip}>{providerLabel(insight.provider)}</span> {insight.model}, {formatDateTime(insight.analyzedAt)}. Confidence {formatPercent(insight.confidence)}, failed at turn{' '}
+            {insight.failureTurn}.
           </p>
         </section>
       ) : (
@@ -159,7 +184,7 @@ function CallView({ detail, onRetry }: CallViewProps) {
   );
 }
 
-export function CallDrawer({ view, onClose, onBack, onOpenCall, onRetry }: CallDrawerProps) {
+export function CallDrawer({ view, onClose, onBack, onOpenCall, onRetry, onProviderChange }: CallDrawerProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -190,11 +215,16 @@ export function CallDrawer({ view, onClose, onBack, onOpenCall, onRetry }: CallD
         </header>
         <div className={styles.content}>
           {view.kind === 'calls' ? (
-            view.loading || !view.calls ? (
-              <p className={styles.muted}>Loading calls...</p>
-            ) : (
-              <CallList calls={view.calls} onOpenCall={onOpenCall} />
-            )
+            <>
+              {(view.providers.length > 0 || view.provider) && (
+                <ProviderFilter selected={view.provider} providers={view.providers} onChange={onProviderChange} />
+              )}
+              {view.loading || !view.calls ? (
+                <p className={styles.muted}>Loading calls...</p>
+              ) : (
+                <CallList calls={view.calls} onOpenCall={onOpenCall} />
+              )}
+            </>
           ) : view.error ? (
             <p role="alert">{view.error}</p>
           ) : view.loading || !view.detail ? (

@@ -1,14 +1,11 @@
 import type { TimeRange } from '../../api/types';
+import { RANGE_LABELS } from '../../lib/labels';
 import styles from './Header.module.css';
 import type { HeaderProps } from './Header.types.ts';
 
-const RANGES: Array<{ id: TimeRange; label: string }> = [
-  { id: '24h', label: 'Last 24 hours' },
-  { id: '7d', label: 'Last 7 days' },
-  { id: '30d', label: 'Last 30 days' },
-];
+const RANGES: TimeRange[] = ['24h', '7d', '30d'];
 
-export function Header({ filters, onFiltersChange, agents, children }: HeaderProps) {
+export function Header({ filters, onFiltersChange, agents, onShowCalls, children }: HeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -20,14 +17,14 @@ export function Header({ filters, onFiltersChange, agents, children }: HeaderPro
           <div role="radiogroup" aria-label="Time range" className={styles.segmented}>
             {RANGES.map((range) => (
               <button
-                key={range.id}
+                key={range}
                 type="button"
                 role="radio"
-                aria-checked={filters.range === range.id}
+                aria-checked={filters.range === range}
                 className={styles.segment}
-                onClick={() => onFiltersChange({ ...filters, range: range.id })}
+                onClick={() => onFiltersChange({ ...filters, range })}
               >
-                {range.label}
+                {RANGE_LABELS[range]}
               </button>
             ))}
           </div>
@@ -46,6 +43,9 @@ export function Header({ filters, onFiltersChange, agents, children }: HeaderPro
               ))}
             </select>
           </label>
+          <button type="button" className={styles.calls} onClick={onShowCalls}>
+            All calls
+          </button>
         </div>
         <div className={styles.side}>{children}</div>
       </div>

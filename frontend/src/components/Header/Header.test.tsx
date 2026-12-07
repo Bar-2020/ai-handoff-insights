@@ -15,11 +15,18 @@ const agents = [
 describe('Header', () => {
   it('changes the range and the agent filter', () => {
     const onChange = vi.fn();
-    render(<Header filters={{ range: '7d', agent: null }} onFiltersChange={onChange} agents={agents} />);
+    render(<Header filters={{ range: '7d', agent: null }} onFiltersChange={onChange} agents={agents} onShowCalls={() => {}} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
     expect(onChange).toHaveBeenLastCalledWith({ range: '30d', agent: null });
     fireEvent.change(screen.getByLabelText('AI agent'), { target: { value: 'business' } });
     expect(onChange).toHaveBeenLastCalledWith({ range: '7d', agent: 'business' });
+  });
+
+  it('opens the list of all calls', () => {
+    const onShowCalls = vi.fn();
+    render(<Header filters={{ range: '7d', agent: null }} onFiltersChange={() => {}} agents={agents} onShowCalls={onShowCalls} />);
+    fireEvent.click(screen.getByRole('button', { name: 'All calls' }));
+    expect(onShowCalls).toHaveBeenCalledOnce();
   });
 });
 

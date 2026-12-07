@@ -4,7 +4,7 @@ import type { CallsQuery } from '../api/types';
 
 export function useCalls(query: CallsQuery, enabled: boolean) {
   return useQuery({
-    queryKey: ['calls', query.range, query.agent, query.category, query.limit],
+    queryKey: ['calls', query.range, query.agent, query.category, query.provider, query.limit],
     queryFn: () => api.calls(query),
     enabled,
   });

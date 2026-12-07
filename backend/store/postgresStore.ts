@@ -35,6 +35,11 @@ function toTranscript(row: PgRow): Transcript {
   };
 }
 
+/** The values of one insight row, in the column order of the INSERT statements below. */
+function insightValues(i: CallInsight): unknown[] {
+  return [i.callId, i.language, i.category, i.topic, i.handoffType, i.failureTurn, i.evidenceQuote, i.detail, i.rootCause, i.suggestedFix, i.confidence, i.provider, i.model, i.analyzedAt];
+}
+
 function toInsight(row: PgRow): CallInsight {
   return {
     callId: String(row.call_id),
@@ -149,9 +154,24 @@ export class PostgresStore implements Store {
          detail, root_cause, suggested_fix, confidence, provider, model, analyzed_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (call_id) DO NOTHING`,
-      [i.callId, i.language, i.category, i.topic, i.handoffType, i.failureTurn, i.evidenceQuote, i.detail, i.rootCause, i.suggestedFix, i.confidence, i.provider, i.model, i.analyzedAt],
+      insightValues(i),
     );
     return { created: rowCount === 1 };
+  }
+
+  async replaceInsight(i: CallInsight): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO insights (call_id, language, category, topic, handoff_type, failure_turn, evidence_quote,
+         detail, root_cause, suggested_fix, confidence, provider, model, analyzed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       ON CONFLICT (call_id) DO UPDATE SET
+         language = EXCLUDED.language, category = EXCLUDED.category, topic = EXCLUDED.topic,
+         handoff_type = EXCLUDED.handoff_type, failure_turn = EXCLUDED.failure_turn,
+         evidence_quote = EXCLUDED.evidence_quote, detail = EXCLUDED.detail, root_cause = EXCLUDED.root_cause,
+         suggested_fix = EXCLUDED.suggested_fix, confidence = EXCLUDED.confidence, provider = EXCLUDED.provider,
+         model = EXCLUDED.model, analyzed_at = EXCLUDED.analyzed_at`,
+      insightValues(i),
+    );
   }
 
   async getInsight(callId: string): Promise<CallInsight | null> {
