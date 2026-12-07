@@ -38,7 +38,7 @@ DATABASE_URL=postgres://user:pass@localhost:5432/test REDIS_URL=redis://localhos
 
 ## Using a real model
 
-The default model is a set of offline keyword rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the dashboard's "Analysis model" menu. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
+The default model is a set of offline keyword rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the dashboard's "Analysis model" menu. For Gemini, copy `.env.example` to `.env`, put your key after `GEMINI_API_KEY=` (get one at https://aistudio.google.com/apikey) and run `npm run docker:up` again. Without Docker, start with `GEMINI_API_KEY=your-key npm run dev`. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
 
 | Provider | Settings |
 | --- | --- |
