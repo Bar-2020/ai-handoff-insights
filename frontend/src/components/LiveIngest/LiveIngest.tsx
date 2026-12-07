@@ -21,39 +21,7 @@ export function LiveIngest({ stats, className }: LiveIngestProps) {
   const focus = hovered === null ? null : minutes[hovered];
 
   return (
-    <Card
-      title="Live call records"
-      subtitle="Calls that ended in the last 30 minutes, per minute"
-      className={className}
-      table={() => (
-        <table>
-          <thead>
-            <tr>
-              <th>Minute</th>
-              <th className="num">Calls</th>
-              {CALL_OUTCOMES.map((o) => (
-                <th key={o} className="num">
-                  {OUTCOME_LABELS[o]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {minutes.map((m) => (
-              <tr key={m.minute}>
-                <td>{clock(m.minute)}</td>
-                <td className="num">{total(m)}</td>
-                {CALL_OUTCOMES.map((o) => (
-                  <td key={o} className="num">
-                    {m.counts[o]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    >
+    <Card title="Live call records" subtitle="Calls that ended in the last 30 minutes, per minute" className={className}>
       <dl className={styles.numbers}>
         <div>
           <dt>Calls</dt>
