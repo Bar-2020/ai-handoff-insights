@@ -5,6 +5,9 @@ import { Card } from '../Card/Card';
 import styles from './TopFixes.module.css';
 import type { TopFixesProps } from './TopFixes.types.ts';
 
+/** Tells where the text comes from and how to rewrite it. The button is in the header, far from this card. */
+const REWRITE_HELP = 'It is rewritten every few minutes. "Run summary now" at the top does it right away and does not analyze any calls again.';
+
 /** What to fix first. The model writes the words; every number comes from the counts. */
 export function TopFixes({ summary, now, onOpenCall, stale, className }: TopFixesProps) {
   const byline = summary
@@ -14,7 +17,7 @@ export function TopFixes({ summary, now, onOpenCall, stale, className }: TopFixe
     : null;
 
   return (
-    <Card title="What to fix first" subtitle={byline} className={className} stale={stale}>
+    <Card title="What to fix first" subtitle={[byline, REWRITE_HELP].filter(Boolean).join(' ')} className={className} stale={stale}>
       {!summary ? (
         <p className={styles.empty}>The first summary is written a minute or two after calls are analyzed.</p>
       ) : (

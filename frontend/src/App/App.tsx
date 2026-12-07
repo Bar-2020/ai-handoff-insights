@@ -124,7 +124,8 @@ export function App() {
             />
           </div>
         )}
-        {/* Two independent columns: a short box never leaves a hole beside a tall one. */}
+        {/* Two independent columns: a short box never leaves a hole beside a tall one.
+            The fixes list is the tallest box, so the left column holds only it and the leaderboard. */}
         <div className={styles.columns}>
           <div className={styles.column}>
             {data && (
@@ -139,12 +140,6 @@ export function App() {
                   stale={stale}
                 />
                 <TopFixes summary={data.summary} now={now} onOpenCall={openCall} stale={stale} />
-                <AgentsPanel
-                  agents={data.agents}
-                  selected={filters.agent}
-                  onSelect={(agent) => setFilters({ ...filters, agent })}
-                  stale={stale}
-                />
               </>
             )}
           </div>
@@ -153,6 +148,12 @@ export function App() {
               <>
                 <ShareBar reasons={data.reasons} stale={stale} />
                 <ContainmentTrend trend={data.trend} range={data.range} stale={stale} />
+                <AgentsPanel
+                  agents={data.agents}
+                  selected={filters.agent}
+                  onSelect={(agent) => setFilters({ ...filters, agent })}
+                  stale={stale}
+                />
               </>
             )}
             <LiveIngest stats={stats.data} />

@@ -60,6 +60,13 @@ export class MemoryQueue implements JobQueue {
       .map(info);
   }
 
+  async waiting(limit = 50): Promise<JobInfo[]> {
+    // Jobs a worker will take next, in line order, then the ones waiting out a retry delay.
+    const inLine = this.line.map((callId) => this.jobs.get(callId)).filter((job) => job?.state === 'waiting');
+    const delayed = [...this.jobs.values()].filter((job) => job.state === 'delayed').sort((a, b) => a.updatedAt - b.updatedAt);
+    return [...inLine, ...delayed].slice(0, limit).map((job) => info(job!));
+  }
+
   async retry(callId: string): Promise<boolean> {
     const job = this.jobs.get(callId);
     if (!job || job.state !== 'failed') return false;

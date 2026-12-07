@@ -127,7 +127,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 - Workers that mask personal data, call the model, validate and save, with retries, a failed list, a Retry button and a "Re-analyze all failed" button. Any number of workers can run.
 - Gemini, OpenAI-compatible and rule-based providers, switchable from the dashboard.
 - `npm run test:accuracy` (accuracy against the known labels) and `npm run smoke` (checks a running stack).
-- 267 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end, and the React components.
+- 280 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end, and the React components.
 
 ### Real versus simulated
 

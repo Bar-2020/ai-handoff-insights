@@ -170,7 +170,10 @@ export interface ReanalyzeResponse {
 
 export interface JobsResponse {
   counts: JobCounts;
+  /** The newest failed jobs. `counts.failed` has the total. */
   failed: JobInfo[];
+  /** The jobs next in line, first to run first. `counts.pending` has the total. */
+  waiting: JobInfo[];
 }
 
 export interface RetryFailedResponse {

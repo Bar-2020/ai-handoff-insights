@@ -86,8 +86,8 @@ AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) �
 1. Ingest turns each FreeSWITCH record into one call record, stored by call id, so a resent record changes nothing. The AI agent's transcript is stored the same way. A call is analyzed once both have arrived, in either order.
 2. If the AI did not finish the call, one job is queued with the call id as the job id, so a call is never queued twice.
 3. A worker masks phone numbers, ids and emails, then asks the active model for a reason, topic, turn, quote and the specific gap (for example "Price of fiber with TV and a Wi-Fi extender"). The answer is rejected if the category or topic is unknown, the turn does not exist, or the quote is not word for word in the transcript. A rejection counts as a failed attempt. A call that another model analyzed earlier is analyzed again only when someone presses Re-analyze, and its old result stays until the new one passes these checks.
-4. A job gets 3 attempts, 30 s and then 60 s apart. After that it stays in the failed list, shown on the dashboard with its error and a Retry button, or all together with "Re-analyze all failed". If a worker crashes, another picks its job up.
-5. Code counts the results. Each reason on the dashboard opens to a list of its specific gaps with a call count each, so "missing knowledge" becomes "which prices, which areas". Every 2 minutes the app counts the insights per range and agent and asks the model to word the top fixes. Any number in that text that is not in the counts is rejected, and a template writes the text if the model fails.
+4. A job gets 3 attempts, 30 s and then 60 s apart. After that it stays in the failed list, shown on the dashboard with its error and a Retry button, or all together with "Re-analyze all failed". The "Analysis jobs" card also lists the calls still waiting, next in line first (with the attempts used and the last error for a call waiting to retry). If a worker crashes, another picks its job up.
+5. Code counts the results. Each reason on the dashboard opens to a list of its specific gaps with a call count each, so "missing knowledge" becomes "which prices, which areas". Every 2 minutes the app counts the insights per range and agent and asks the model to word the top fixes. "Run summary now" does this at once for every range and agent. It does not analyze any call again, and the model is asked only when the top reasons or their gaps changed. Any number in that text that is not in the counts is rejected, and a template writes the text if the model fails.
 6. The dashboard polls every 2 minutes (live panels every 10 s) and pauses while the tab is hidden.
 
 Why it is built this way is in [REPORT.md](REPORT.md#decisions-inside-the-feature).
@@ -132,7 +132,7 @@ Content-Type: application/json
 
 ## API
 
-`GET /api/health`, `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=&provider=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs`, `POST /api/jobs/:id/retry`, `POST /api/jobs/retry-failed` (puts every failed job back in line), `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`, `GET /api/analysis?range=` (which models analyzed the calls, and how many the active model has not), `POST /api/analysis/reanalyze` with `{"range": "7d"}`.
+`GET /api/health`, `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=&provider=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs` (counts, the next 50 waiting jobs and the newest 50 failed ones), `POST /api/jobs/:id/retry`, `POST /api/jobs/retry-failed` (puts every failed job back in line), `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`, `GET /api/analysis?range=` (which models analyzed the calls, and how many the active model has not), `POST /api/analysis/reanalyze` with `{"range": "7d"}`.
 
 ## Project layout
 

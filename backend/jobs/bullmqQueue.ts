@@ -97,6 +97,12 @@ export class BullMqQueue implements JobQueue {
     return jobs.map((job) => toInfo(job, 'failed'));
   }
 
+  async waiting(limit = 50): Promise<JobInfo[]> {
+    // Oldest first: the order workers take them. Each state is read up to `limit`, so cut the joined list.
+    const jobs = await this.queue.getJobs(['waiting', 'prioritized', 'delayed'], 0, limit - 1, true);
+    return jobs.slice(0, limit).map((job) => toInfo(job, 'waiting'));
+  }
+
   async retry(callId: string): Promise<boolean> {
     const job = await this.queue.getJob(jobIdOf(callId));
     if (!job || (await job.getState()) !== 'failed') return false;
