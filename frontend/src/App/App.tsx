@@ -18,7 +18,7 @@ import { POLL_MS } from '../hooks/types';
 import { useAnalysis, useReanalyze } from '../hooks/useAnalysis';
 import { useCall, useCalls } from '../hooks/useCalls';
 import { useInsights, useRefreshSummary } from '../hooks/useInsights';
-import { useJobs, useRetryJob } from '../hooks/useJobs';
+import { useJobs, useRetryFailedJobs, useRetryJob } from '../hooks/useJobs';
 import { useLiveStats } from '../hooks/useLiveStats';
 import { useNow } from '../hooks/useNow';
 import { useProvider, useSetProvider } from '../hooks/useProvider';
@@ -40,6 +40,7 @@ export function App() {
   const stats = useLiveStats();
   const jobs = useJobs();
   const retry = useRetryJob();
+  const retryAll = useRetryFailedJobs();
   const calls = useCalls(
     {
       ...filters,
@@ -113,51 +114,58 @@ export function App() {
       <main className={styles.main}>
         {insights.isError && <p role="alert">Could not load insights: {insights.error.message}</p>}
         {data && (
-          <>
-            <div className={stale ? styles.stale : undefined}>
-              <KpiTiles
-                kpis={data.kpis}
-                previous={data.previousKpis}
-                range={data.range}
-                failedCalls={data.failedCalls}
-                analyzedCalls={data.analyzedCalls}
-              />
-            </div>
-            <div className={styles.grid}>
-              <ReasonsLeaderboard
-                reasons={data.reasons}
-                analyzedCalls={data.analyzedCalls}
-                expanded={expanded}
-                onToggle={(category) => setExpanded((current) => (current === category ? null : category))}
-                onShowCalls={showCalls}
-                onOpenCall={openCall}
-                stale={stale}
-                className={styles.wide}
-              />
-              <div className={`${styles.narrow} ${styles.stack}`}>
+          <div className={stale ? styles.stale : undefined}>
+            <KpiTiles
+              kpis={data.kpis}
+              previous={data.previousKpis}
+              range={data.range}
+              failedCalls={data.failedCalls}
+              analyzedCalls={data.analyzedCalls}
+            />
+          </div>
+        )}
+        {/* Two independent columns: a short box never leaves a hole beside a tall one. */}
+        <div className={styles.columns}>
+          <div className={styles.column}>
+            {data && (
+              <>
+                <ReasonsLeaderboard
+                  reasons={data.reasons}
+                  analyzedCalls={data.analyzedCalls}
+                  expanded={expanded}
+                  onToggle={(category) => setExpanded((current) => (current === category ? null : category))}
+                  onShowCalls={showCalls}
+                  onOpenCall={openCall}
+                  stale={stale}
+                />
+                <TopFixes summary={data.summary} now={now} onOpenCall={openCall} stale={stale} />
+                <AgentsPanel
+                  agents={data.agents}
+                  selected={filters.agent}
+                  onSelect={(agent) => setFilters({ ...filters, agent })}
+                  stale={stale}
+                />
+              </>
+            )}
+          </div>
+          <div className={styles.column}>
+            {data && (
+              <>
                 <ShareBar reasons={data.reasons} stale={stale} />
                 <ContainmentTrend trend={data.trend} range={data.range} stale={stale} />
-              </div>
-              <TopFixes summary={data.summary} now={now} onOpenCall={openCall} stale={stale} className={styles.wide} />
-              <AgentsPanel
-                agents={data.agents}
-                selected={filters.agent}
-                onSelect={(agent) => setFilters({ ...filters, agent })}
-                stale={stale}
-                className={styles.narrow}
-              />
-            </div>
-          </>
-        )}
-        <div className={styles.grid}>
-          <LiveIngest stats={stats.data} className={styles.wide} />
-          <JobStatus
-            jobs={jobs.data}
-            onRetry={(callId) => retry.mutate(callId)}
-            retrying={retry.isPending ? (retry.variables ?? null) : null}
-            onOpenCall={openCall}
-            className={styles.narrow}
-          />
+              </>
+            )}
+            <LiveIngest stats={stats.data} />
+            <JobStatus
+              jobs={jobs.data}
+              onRetry={(callId) => retry.mutate(callId)}
+              retrying={retry.isPending ? (retry.variables ?? null) : null}
+              onRetryAll={() => retryAll.mutate()}
+              retryingAll={retryAll.isPending}
+              retryAllError={retryAll.error?.message ?? null}
+              onOpenCall={openCall}
+            />
+          </div>
         </div>
       </main>
 

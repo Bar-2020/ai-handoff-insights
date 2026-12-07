@@ -1,6 +1,6 @@
 import type { Language } from '../types/call.types.js';
 import { between, pickOne, pickWeighted } from './random.js';
-import { FILLERS, SCENARIO_TEMPLATES } from './templates.js';
+import { FILLERS, PLAN_PRICES, SCENARIO_TEMPLATES } from './templates.js';
 import type { GeneratedScenario, Rng, ScenarioTemplate } from './types.js';
 
 /** Expected caller mix for an Israeli contact center. */
@@ -8,10 +8,13 @@ export const LANGUAGE_WEIGHTS: Record<Language, number> = { he: 0.7, en: 0.3 };
 
 const LANGUAGES = Object.keys(LANGUAGE_WEIGHTS) as Language[];
 
-function amount(rng: Rng, language: Language): string {
-  const value = between(rng, 69, 249);
+function money(value: number, language: Language): string {
   if (language === 'he') return `${value} ש"ח`;
   return `₪${value}`;
+}
+
+function amount(rng: Rng, language: Language): string {
+  return money(between(rng, 69, 249), language);
 }
 
 function phone(rng: Rng): string {
@@ -25,8 +28,11 @@ function fill(text: string, values: Record<string, string>): string {
 
 export function buildScenario(template: ScenarioTemplate, language: Language, rng: Rng): GeneratedScenario {
   // One value per placeholder per call, so repeated mentions stay consistent.
+  // The price follows the speed: a plan costs the same in every call.
+  const speedIndex = between(rng, 0, PLAN_PRICES.length - 1);
   const values = {
-    speed: pickOne(rng, FILLERS.speed[language]),
+    speed: FILLERS.speed[language][speedIndex] ?? '',
+    price: money(PLAN_PRICES[speedIndex] ?? 0, language),
     date: pickOne(rng, FILLERS.date[language]),
     city: pickOne(rng, FILLERS.city[language]),
     amount: amount(rng, language),

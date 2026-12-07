@@ -16,3 +16,14 @@ export function useRetryJob() {
     },
   });
 }
+
+/** "Re-analyze all failed": every failed job goes back in line. The analysis numbers start polling fast while they run. */
+export function useRetryFailedJobs() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.retryFailedJobs,
+    onSettled: async () => {
+      await Promise.all(['jobs', 'call', 'analysis'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+    },
+  });
+}

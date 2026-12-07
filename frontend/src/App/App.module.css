@@ -10,35 +10,25 @@
   margin: 0 auto;
 }
 
-.grid {
+/* Two columns that each stack their own boxes. Rows are not shared, so a short box
+   never leaves a hole beside a tall one, and opening a reason only moves boxes below it. */
+.columns {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: var(--gap);
   align-items: start;
 }
 
-.wide {
-  grid-column: span 7;
-}
-
-.narrow {
-  grid-column: span 5;
-}
-
-.stack {
+.column {
   display: grid;
   gap: var(--gap);
   align-content: start;
-}
-
-.full {
-  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 @media (max-width: 1000px) {
-  .wide,
-  .narrow {
-    grid-column: 1 / -1;
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

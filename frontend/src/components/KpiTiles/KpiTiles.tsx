@@ -14,12 +14,12 @@ export function buildTiles({ kpis, previous, failedCalls, analyzedCalls }: KpiTi
   const hasPrevious = previous.totalCalls > 0;
   return [
     {
-      label: 'Containment rate',
+      label: 'Handled by AI alone',
       value: formatPercent(kpis.containmentRate, 1),
       delta: hasPrevious ? formatPoints(kpis.containmentRate - previous.containmentRate) : null,
       direction: direction(kpis.containmentRate, previous.containmentRate, 0.0005),
       upIsGood: true,
-      note: `AI finished the call alone, of ${formatCount(kpis.totalCalls)} calls`,
+      note: `Calls the AI finished with no handoff, of ${formatCount(kpis.totalCalls)} calls`,
     },
     {
       label: 'Handoffs per 100 calls',

@@ -108,7 +108,7 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 - **FreeSWITCH only.** The brief names FreeSWITCH and Asterisk, and both do the same job here. FreeSWITCH sends each finished call as one HTTP request. Asterisk needs a live connection (its AMI event interface) that the app must log in to, keep open and reconnect, with several events per call to stitch together. Everything after ingest uses one call record, so adding Asterisk later is one ingest module.
 - **BullMQ on Redis for jobs.** BullMQ is a job queue library that uses Redis. Workers get jobs pushed instead of polling, the call id is the job id so a call is never queued twice, and retries, backoff, crashed-worker recovery and the failed list come built in. Because a call and its job live in two systems, a check every 5 minutes re-queues any call that has a transcript but no insight.
 - **The LLM labels, code counts.** The model picks a category, topic, turn and quote from fixed lists, plus a short phrase for the specific gap. Every dashboard number is counted in code, and the summary text is checked for numbers that are not in the counts.
-- **Specific gaps, counted.** A category says what kind of problem it is, and the gap says what to fix ("Price of the 1 Gbps fiber plan"). The prompt asks for short, plain English phrases so the same gap gets the same words in every language, and code groups them ignoring case and spacing.
+- **Specific gaps, counted.** A category says what kind of problem it is, and the gap says what to fix ("Price of fiber with TV and a Wi-Fi extender"). The prompt asks for short, plain English phrases so the same gap gets the same words in every language, and code groups them ignoring case and spacing.
 - **Quotes must be real.** An answer whose quote is not in the transcript is rejected. This is the main guard against made-up reasons, and every reason links to calls you can read.
 - **Planned vs avoidable handoffs.** A handoff is planned when it is by design ("policy requires a human", "caller asked for a human") and avoidable when the AI failed. Mixing them hides the fixable part, so planned ones are marked and kept out of the fixes.
 - **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard, and each insight records which model wrote it. Switching only changes new calls, so a Re-analyze button redoes the calls of the selected range with the active model, and the call list shows which model wrote each analysis. A new analysis replaces the old one only after it passes validation.
@@ -124,18 +124,18 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 - A FreeSWITCH simulator that posts call records in the real `mod_json_cdr` format, with `mod_callcenter` queue variables.
 - A simulated AI voice agent that sends each transcript to the app, in Hebrew (70%) or English (30%), for a fictional internet provider, "NetLine". Two agent profiles answer the calls: `residential` (small model, 70% of traffic) and `business` (large model, 30%), each with its own weak spots.
 - The app: ingest, storage in Postgres by call id, one BullMQ job (a job queue library that uses Redis) per unfinished call, the summary scheduler, the API and the dashboard.
-- Workers that mask personal data, call the model, validate and save, with retries, a failed list and a Retry button. Any number of workers can run.
+- Workers that mask personal data, call the model, validate and save, with retries, a failed list, a Retry button and a "Re-analyze all failed" button. Any number of workers can run.
 - Gemini, OpenAI-compatible and rule-based providers, switchable from the dashboard.
 - `npm run test:accuracy` (accuracy against the known labels) and `npm run smoke` (checks a running stack).
-- 238 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end, and the React components.
+- 267 tests: the parser on real-shaped samples, queue and store contracts on both the in-memory and the real Postgres and Redis versions, 3 workers on 50 jobs with each job run once, the API end to end, and the React components.
 
 ### Real versus simulated
 
 | Part | Status |
 | --- | --- |
 | FreeSWITCH | **Simulated.** It sends the real format over the real protocol. No SIP, no audio |
-| AI voice agent and its transcripts | **Simulated.** 14 scripted conversation templates with known labels. Real calls are longer and messier |
-| Calls, traffic, the company "NetLine" | **Synthetic.** Seeded, so the expected top reasons are known (fiber prices, then refunds, then misunderstandings) |
+| AI voice agent and its transcripts | **Simulated.** 20 scripted conversation templates with known labels. The AI knows what one plan costs but fails on combinations, stacked discounts, prorated bills and similar. Real calls are longer and messier |
+| Calls, traffic, the company "NetLine" | **Synthetic.** Seeded, so the expected top reasons are known (prices of combinations, then refunds, then misunderstandings) |
 | Ingest, parsing, storage, queue, workers, retries | **Real.** Run in Docker with Postgres, Redis and 3 workers: 1,263 calls analyzed exactly once (415, 430 and 418 per worker), and data survived a restart |
 | LLM calls (Gemini, OpenAI-compatible) | **Real code, not run live here.** Tested with fake responses |
 | Default analysis | **Keyword rules (mock).** Written for the synthetic data, so its 100% accuracy score means nothing |

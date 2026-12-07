@@ -8,6 +8,7 @@ import type {
   JobsResponse,
   ProviderSettings,
   ReanalyzeResponse,
+  RetryFailedResponse,
   StatsResponse,
   TimeRange,
 } from './types';
@@ -34,6 +35,7 @@ export const api = {
   insights: ({ range, agent }: Filters) => request<InsightsResponse>(`/api/insights?${query({ range, agent })}`),
   stats: () => request<StatsResponse>('/api/stats'),
   jobs: () => request<JobsResponse>('/api/jobs'),
+  retryFailedJobs: () => request<RetryFailedResponse>('/api/jobs/retry-failed', post),
   retryJob: (callId: string) => request<{ retried: boolean }>(`/api/jobs/${encodeURIComponent(callId)}/retry`, post),
   refreshSummary: () => request<{ refreshed: boolean }>('/api/summary/refresh', post),
   provider: () => request<ProviderSettings>('/api/settings/provider'),

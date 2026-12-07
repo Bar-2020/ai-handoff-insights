@@ -172,3 +172,8 @@ export interface JobsResponse {
   counts: JobCounts;
   failed: JobInfo[];
 }
+
+export interface RetryFailedResponse {
+  /** Failed jobs put back in line. */
+  retried: number;
+}

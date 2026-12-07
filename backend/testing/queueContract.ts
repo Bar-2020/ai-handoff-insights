@@ -126,6 +126,77 @@ export function describeQueueContract(name: string, createQueue: QueueFactory): 
     });
   });
 
+  describe(`${name}: retryFailed`, () => {
+    /** A worker that fails every job with a permanent error until it is told it is healthy. */
+    async function flakyWorker() {
+      const queue = await newQueue();
+      const state = { healthy: false };
+      const runs = new Map<string, number>();
+      queue.startWorker(
+        async (callId) => {
+          runs.set(callId, (runs.get(callId) ?? 0) + 1);
+          if (!state.healthy) throw new PermanentJobError('quota exceeded');
+        },
+        { concurrency: 8 },
+      );
+      return { queue, state, runs };
+    }
+
+    it('puts every failed job back in line, more than one page of them', async () => {
+      const { queue, state, runs } = await flakyWorker();
+      const total = 230;
+      for (let i = 0; i < total; i++) await queue.enqueue(`freeswitch:${i}`);
+      await queue.enqueue('freeswitch:ok-later');
+      await vi.waitFor(async () => expect((await queue.counts()).failed).toBe(total + 1), { timeout: 10_000 });
+
+      state.healthy = true;
+      expect(await queue.retryFailed()).toBe(total + 1);
+      await vi.waitFor(async () => expect(await queue.counts()).toEqual({ pending: 0, processing: 0, done: total + 1, failed: 0 }), {
+        timeout: 10_000,
+      });
+      expect([...runs.values()].every((n) => n === 2)).toBe(true);
+    });
+
+    it('gives each job fresh attempts and leaves finished and waiting jobs alone', async () => {
+      const queue = await newQueue();
+      let healthy = false;
+      const runs = new Map<string, number>();
+      queue.startWorker(
+        async (callId) => {
+          runs.set(callId, (runs.get(callId) ?? 0) + 1);
+          if (callId === 'freeswitch:fine') return;
+          if (!healthy) throw new Error('provider timeout');
+        },
+        { concurrency: 2 },
+      );
+      await queue.enqueue('freeswitch:fine');
+      await queue.enqueue('freeswitch:bad');
+      await vi.waitFor(async () => expect(await queue.counts()).toMatchObject({ done: 1, failed: 1 }));
+      expect(runs.get('freeswitch:bad')).toBe(3);
+
+      healthy = true;
+      expect(await queue.retryFailed()).toBe(1);
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(2));
+      expect(runs.get('freeswitch:bad')).toBe(4);
+      expect(runs.get('freeswitch:fine')).toBe(1);
+    });
+
+    it('returns 0 when nothing failed', async () => {
+      const { queue } = await flakyWorker();
+      expect(await queue.retryFailed()).toBe(0);
+    });
+
+    it('moves each failed job once when asked twice at the same time', async () => {
+      const { queue, state } = await flakyWorker();
+      for (let i = 0; i < 20; i++) await queue.enqueue(`freeswitch:${i}`);
+      await vi.waitFor(async () => expect((await queue.counts()).failed).toBe(20));
+      state.healthy = true;
+      const answers = await Promise.all([queue.retryFailed(), queue.retryFailed()]);
+      expect(answers[0]! + answers[1]!).toBe(20);
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(20));
+    });
+  });
+
   describe(`${name}: requeue`, () => {
     /** A worker that counts runs per call and can hold a run open. */
     async function countingWorker() {

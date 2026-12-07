@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../shared/scenarios/random.js';
-import type { AnalysisResponse, CallDetail, CallsResponse, InsightsResponse, JobsResponse, ProviderSettings, ReanalyzeResponse, StatsResponse } from '../../shared/types/api.types.js';
+import type { AnalysisResponse, CallDetail, CallsResponse, InsightsResponse, JobsResponse, ProviderSettings, ReanalyzeResponse, RetryFailedResponse, StatsResponse } from '../../shared/types/api.types.js';
 import { buildTranscriptPayload } from '../../simulator/aiBot.js';
 import { backfillStartTimes, createSimCall, weightsAt } from '../../simulator/callModel.js';
 import { buildFreeswitchCdr, encodeCdr } from '../../simulator/freeswitch/cdrBuilder.js';
@@ -106,6 +106,28 @@ describe('API end to end', () => {
     await request(ctx.app).post(`/api/jobs/${encodeURIComponent(callId)}/retry`).expect(200);
     await vi.waitFor(async () => expect((await ctx.store.getInsight(callId))).not.toBeNull());
     await request(ctx.app).post(`/api/jobs/${encodeURIComponent(callId)}/retry`).expect(409);
+  });
+
+  it('re-analyzes every failed job at once', async () => {
+    let healthy = false;
+    const flaky: InsightProvider = Object.assign(Object.create(new MockProvider()) as InsightProvider, {
+      analyzeCall: async (input: never) => {
+        if (!healthy) throw new Error('quota exceeded');
+        return new MockProvider().analyzeCall(input);
+      },
+    });
+    const ctx = createTestApp({ worker: true, providers: [flaky] });
+    await seedWeek(ctx);
+    await vi.waitFor(async () => expect((await ctx.queue.counts()).failed).toBeGreaterThan(0), { timeout: 10_000 });
+    await vi.waitFor(async () => expect((await ctx.queue.counts()).pending).toBe(0), { timeout: 10_000 });
+    const { failed } = await ctx.queue.counts();
+
+    healthy = true;
+    const answer = (await request(ctx.app).post('/api/jobs/retry-failed').expect(200)).body as RetryFailedResponse;
+    expect(answer.retried).toBe(failed);
+    await vi.waitFor(async () => expect(await ctx.queue.counts()).toMatchObject({ failed: 0, pending: 0, processing: 0 }), { timeout: 10_000 });
+
+    expect(((await request(ctx.app).post('/api/jobs/retry-failed').expect(200)).body as RetryFailedResponse).retried).toBe(0);
   });
 
   it('switches the provider and refuses unconfigured ones', async () => {

@@ -29,7 +29,7 @@ export function ReasonsLeaderboard({
   return (
     <Card
       title="Why calls reach a human"
-      subtitle={`${formatCount(analyzedCalls)} analyzed calls, ranked by count. Change is in share vs the previous period. Open a reason to see exactly what was missing.`}
+      subtitle={`${formatCount(analyzedCalls)} analyzed calls, ranked by count. Change is the reason's share of calls vs the previous period, in percentage points (pts). Open a reason to see exactly what was missing.`}
       className={className}
       stale={stale}
       table={() => (
@@ -92,7 +92,10 @@ export function ReasonsLeaderboard({
                     <span className={styles.value}>{formatPercent(row.share)}</span>
                   </span>
                   <span className={styles.count}>{formatCount(row.count)}</span>
-                  <span className={`${styles.change} ${styles[change.tone]}`}>
+                  <span
+                    className={`${styles.change} ${styles[change.tone]}`}
+                    title={change.text ? 'Change in share vs the previous period, in percentage points (pts)' : undefined}
+                  >
                     {change.arrow && <span aria-hidden="true">{change.arrow} </span>}
                     {change.text}
                   </span>

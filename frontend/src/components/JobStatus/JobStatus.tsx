@@ -11,7 +11,7 @@ const STEPS = [
 ] as const;
 
 /** The analysis queue. Calls that failed every attempt are listed with their error and a Retry button. */
-export function JobStatus({ jobs, onRetry, retrying, onOpenCall, className }: JobStatusProps) {
+export function JobStatus({ jobs, onRetry, retrying, onRetryAll, retryingAll, retryAllError = null, onOpenCall, className }: JobStatusProps) {
   const [open, setOpen] = useState(false);
   const failed = jobs?.counts.failed ?? 0;
 
@@ -39,12 +39,22 @@ export function JobStatus({ jobs, onRetry, retrying, onOpenCall, className }: Jo
         </p>
       ) : (
         <>
-          <button type="button" className={styles.warn} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            <span className={styles.warnIcon} aria-hidden="true">
-              !
-            </span>
-            {failed === 1 ? '1 call could not be analyzed' : `${formatCount(failed)} calls could not be analyzed`}
-          </button>
+          <div className={styles.alert}>
+            <button type="button" className={styles.warn} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              <span className={styles.warnIcon} aria-hidden="true">
+                !
+              </span>
+              {failed === 1 ? '1 call could not be analyzed' : `${formatCount(failed)} calls could not be analyzed`}
+            </button>
+            <button type="button" className={styles.retryAll} onClick={onRetryAll} disabled={retryingAll}>
+              {retryingAll ? 'Queuing...' : failed === 1 ? 'Re-analyze it' : `Re-analyze all ${formatCount(failed)} failed`}
+            </button>
+          </div>
+          {retryAllError && (
+            <p role="alert" className={styles.alertError}>
+              {retryAllError}
+            </p>
+          )}
           {open && (
             <ul className={styles.list}>
               {jobs?.failed.map((job) => (

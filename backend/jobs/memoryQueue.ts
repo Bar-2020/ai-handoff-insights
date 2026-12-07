@@ -67,6 +67,12 @@ export class MemoryQueue implements JobQueue {
     return true;
   }
 
+  async retryFailed(): Promise<number> {
+    const failed = [...this.jobs.values()].filter((job) => job.state === 'failed');
+    for (const job of failed) this.restart(job);
+    return failed.length;
+  }
+
   async requeue(callId: string): Promise<boolean> {
     const job = this.jobs.get(callId);
     if (!job) return this.enqueue(callId);

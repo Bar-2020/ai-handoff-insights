@@ -16,6 +16,7 @@ export type {
   ProviderTally,
   ReanalyzeResponse,
   ReasonRow,
+  RetryFailedResponse,
   StatsResponse,
   TrendPoint,
 } from '../../../shared/types/api.types.ts';

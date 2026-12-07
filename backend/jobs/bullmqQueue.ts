@@ -13,6 +13,9 @@ const STATUS: Partial<Record<string, JobStatus>> = {
   failed: 'failed',
 };
 
+/** Failed jobs read, and retried, at a time when retrying all of them. */
+const RETRY_PAGE = 100;
+
 /** BullMQ does not allow ":" in custom job ids; call ids look like "freeswitch:<uuid>". */
 const jobIdOf = (callId: string) => callId.replaceAll(':', '_');
 
@@ -99,6 +102,33 @@ export class BullMqQueue implements JobQueue {
     if (!job || (await job.getState()) !== 'failed') return false;
     await job.retry('failed', { resetAttemptsMade: true, resetAttemptsStarted: true });
     return true;
+  }
+
+  async retryFailed(): Promise<number> {
+    // Read the whole failed list before moving any job: nothing leaves it while it is read, so the pages do not shift.
+    const failed: Job<JobData>[] = [];
+    for (let start = 0; ; start += RETRY_PAGE) {
+      const page = await this.queue.getFailed(start, start + RETRY_PAGE - 1);
+      failed.push(...page);
+      if (page.length < RETRY_PAGE) break;
+    }
+
+    let retried = 0;
+    for (let i = 0; i < failed.length; i += RETRY_PAGE) {
+      const moved = await Promise.all(
+        failed.slice(i, i + RETRY_PAGE).map(async (job) => {
+          try {
+            await job.retry('failed', { resetAttemptsMade: true, resetAttemptsStarted: true });
+            return true;
+          } catch {
+            // Another request moved the job first: it is in line already.
+            return false;
+          }
+        }),
+      );
+      retried += moved.filter(Boolean).length;
+    }
+    return retried;
   }
 
   async requeue(callId: string): Promise<boolean> {

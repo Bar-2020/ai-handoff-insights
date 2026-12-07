@@ -38,6 +38,12 @@ describe('ReasonsLeaderboard', () => {
     expect(within(rows[2]!).getByText('new')).toBeTruthy();
   });
 
+  it('explains that "pts" are percentage points of share', () => {
+    render(<ReasonsLeaderboard reasons={reasons} analyzedCalls={20} expanded={null} onToggle={() => {}} onShowCalls={() => {}} onOpenCall={() => {}} />);
+    expect(screen.getByText(/in percentage points \(pts\)/)).toBeTruthy();
+    expect(screen.getByText('+10.0 pts').getAttribute('title')).toBe('Change in share vs the previous period, in percentage points (pts)');
+  });
+
   it('shows quotes right to left when expanded and opens the calls', () => {
     const onShowCalls = vi.fn();
     const onOpenCall = vi.fn();
