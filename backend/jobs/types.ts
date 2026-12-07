@@ -38,6 +38,11 @@ export interface JobQueue {
   counts(): Promise<JobCounts>;
   /** Jobs that used all their attempts, newest first. */
   failed(limit?: number): Promise<JobInfo[]>;
+  /**
+   * Jobs not running yet: waiting for a worker, or for the delay before a retry
+   * (those show the attempts used and the last error). Next in line first.
+   */
+  waiting(limit?: number): Promise<JobInfo[]>;
   /** Puts a failed job back in line with fresh attempts. False if it is not failed. */
   retry(callId: string): Promise<boolean>;
   /** Puts every failed job back in line with fresh attempts, not only the newest ones. Returns how many went back. */

@@ -126,6 +126,51 @@ export function describeQueueContract(name: string, createQueue: QueueFactory): 
     });
   });
 
+  describe(`${name}: waiting`, () => {
+    it('lists jobs no worker has taken, next in line first, and respects the limit', async () => {
+      const queue = await newQueue();
+      for (const id of ['a', 'b', 'c', 'd']) await queue.enqueue(`freeswitch:${id}`);
+      const all = await queue.waiting();
+      expect(all.map((job) => job.callId)).toEqual(['freeswitch:a', 'freeswitch:b', 'freeswitch:c', 'freeswitch:d']);
+      expect(all[0]).toMatchObject({ status: 'pending', attempts: 0, error: null });
+      expect((await queue.waiting(2)).map((job) => job.callId)).toEqual(['freeswitch:a', 'freeswitch:b']);
+      expect((await queue.counts()).pending).toBe(4);
+    });
+
+    it('does not list running, finished or failed jobs', async () => {
+      const queue = await newQueue();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      queue.startWorker(
+        async (callId) => {
+          if (callId === 'freeswitch:bad') throw new PermanentJobError('no such call');
+          if (callId === 'freeswitch:slow') await gate;
+        },
+        { concurrency: 1 },
+      );
+      await queue.enqueue('freeswitch:bad');
+      await vi.waitFor(async () => expect((await queue.counts()).failed).toBe(1));
+      await queue.enqueue('freeswitch:slow');
+      await vi.waitFor(async () => expect((await queue.counts()).processing).toBe(1));
+      await queue.enqueue('freeswitch:next');
+
+      expect((await queue.waiting()).map((job) => job.callId)).toEqual(['freeswitch:next']);
+      release();
+      await vi.waitFor(async () => expect((await queue.counts()).done).toBe(2));
+      expect(await queue.waiting()).toEqual([]);
+    });
+
+    it('shows a job that failed an attempt and waits to retry, with the attempts used and the error', async () => {
+      // A long delay, so the job stays in the retry wait while it is read.
+      const queue = await createQueue({ attempts: 3, backoffMs: 60_000 });
+      open.push(queue);
+      queue.startWorker(async () => { throw new Error('provider timeout'); }, { concurrency: 1 });
+      await queue.enqueue('freeswitch:a');
+      await vi.waitFor(async () => expect(await queue.waiting()).toEqual([expect.objectContaining({ callId: 'freeswitch:a', status: 'pending', attempts: 1, error: 'provider timeout' })]));
+      expect(await queue.counts()).toMatchObject({ pending: 1, failed: 0 });
+    });
+  });
+
   describe(`${name}: retryFailed`, () => {
     /** A worker that fails every job with a permanent error until it is told it is healthy. */
     async function flakyWorker() {

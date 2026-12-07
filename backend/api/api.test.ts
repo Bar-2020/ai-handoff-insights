@@ -6,6 +6,7 @@ import { buildTranscriptPayload } from '../../simulator/aiBot.js';
 import { backfillStartTimes, createSimCall, weightsAt } from '../../simulator/callModel.js';
 import { buildFreeswitchCdr, encodeCdr } from '../../simulator/freeswitch/cdrBuilder.js';
 import { MockProvider } from '../analysis/providers/mock.js';
+import { startAnalysisWorker } from '../jobs/jobRunner.js';
 import type { InsightProvider } from '../analysis/providers/types.js';
 import { TEST_TOKEN, createTestApp } from '../testing/app.js';
 
@@ -106,6 +107,23 @@ describe('API end to end', () => {
     await request(ctx.app).post(`/api/jobs/${encodeURIComponent(callId)}/retry`).expect(200);
     await vi.waitFor(async () => expect((await ctx.store.getInsight(callId))).not.toBeNull());
     await request(ctx.app).post(`/api/jobs/${encodeURIComponent(callId)}/retry`).expect(409);
+  });
+
+  it('lists the jobs waiting for a worker, next in line first, with their total in the counts', async () => {
+    const ctx = createTestApp(); // no worker: every unfinished call stays in line
+    await seedWeek(ctx);
+
+    const jobs = (await request(ctx.app).get('/api/jobs').expect(200)).body as JobsResponse;
+    expect(jobs.counts.pending).toBeGreaterThan(50);
+    expect(jobs.waiting).toHaveLength(50);
+    expect(jobs.waiting.every((job) => job.status === 'pending' && job.attempts === 0)).toBe(true);
+    const queued = jobs.waiting.map((job) => Date.parse(job.updatedAt));
+    expect([...queued].sort((a, b) => a - b)).toEqual(queued);
+    expect(new Set(jobs.waiting.map((job) => job.callId)).size).toBe(50);
+
+    // A worker starts, and the list empties as the jobs run.
+    startAnalysisWorker({ queue: ctx.queue, store: ctx.store, registry: ctx.registry, concurrency: 4 });
+    await vi.waitFor(async () => expect(((await request(ctx.app).get('/api/jobs')).body as JobsResponse).waiting).toEqual([]), { timeout: 10_000 });
   });
 
   it('re-analyzes every failed job at once', async () => {

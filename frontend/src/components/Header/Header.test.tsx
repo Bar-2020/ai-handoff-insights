@@ -62,6 +62,6 @@ describe('RefreshStatus', () => {
     render(
       <RefreshStatus updatedAt={1_000} intervalMs={120_000} fetching={false} onRefresh={() => {}} onRunSummary={() => {}} summaryRunning={false} now={62_000} />,
     );
-    expect(screen.getByText('Updated 1 min ago, next in 0:59')).toBeTruthy();
+    expect(screen.getByText('Updated 1 min ago, reloads in 0:59')).toBeTruthy();
   });
 });

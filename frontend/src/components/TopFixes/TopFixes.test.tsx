@@ -39,6 +39,13 @@ describe('TopFixes', () => {
     expect(onOpenCall).toHaveBeenCalledWith('freeswitch:abc');
   });
 
+  it('says how the text is rewritten, with or without a summary yet', () => {
+    const { rerender } = render(<TopFixes summary={summary} now={Date.parse('2026-12-05T10:03:00Z')} onOpenCall={() => {}} />);
+    expect(screen.getByText(/rewritten every few minutes\. "Run summary now" at the top does it right away and does not analyze any calls again/)).toBeTruthy();
+    rerender(<TopFixes summary={null} now={0} onOpenCall={() => {}} />);
+    expect(screen.getByText(/"Run summary now" at the top/)).toBeTruthy();
+  });
+
   it('explains an empty state', () => {
     render(<TopFixes summary={null} now={0} onOpenCall={() => {}} />);
     expect(screen.getByText(/first summary/)).toBeTruthy();
