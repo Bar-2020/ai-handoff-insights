@@ -2,9 +2,9 @@
 
 Shows a contact-center manager why AI voice agents hand calls to humans, and what to fix first. It reads call records from FreeSWITCH (an open-source phone system used in call centers) and the AI agent's transcripts. A large language model (LLM) labels every call the AI did not finish, and code counts the results.
 
-Built for an AI product discovery assignment. FreeSWITCH and the AI agent are simulated; everything after the ingest endpoints is real. The write-up is in [REPORT.md](REPORT.md). Settings, real FreeSWITCH setup, the API and all decisions are in [docs/details.md](docs/details.md).
+Built for an AI product discovery assignment. FreeSWITCH and the AI agent are simulated; everything after the ingest endpoints is real. The write-up (problem, feature, decisions, validation) is in [REPORT.md](REPORT.md). This file covers running and configuring the prototype.
 
-![Dashboard](docs/images/dashboard-light.png)
+![Dashboard](screenshots/dashboard-light.png)
 
 ## How to run
 
@@ -18,6 +18,10 @@ npm run docker:down
 
 Open http://localhost:3000. The simulator sends 14 days of past calls, then new calls every minute.
 
+- More analysis workers: `docker compose up -d --scale worker=3`
+- Stop and delete all data: `docker compose down -v`
+- Change settings: copy `.env.example` to `.env`. Compose reads it.
+
 Without Docker, everything runs in memory:
 
 ```bash
@@ -26,7 +30,43 @@ npm run dev           # open http://localhost:5173
 npm test
 ```
 
-The default model is offline rules, so no key is needed. To use Gemini, OpenAI or a local Ollama, set its key in `.env` and pick it in the dashboard's "Analysis model" menu.
+The store and queue tests also run against real Postgres and Redis when you give them addresses:
+
+```bash
+DATABASE_URL=postgres://user:pass@localhost:5432/test REDIS_URL=redis://localhost:6379 npm test
+```
+
+## Using a real model
+
+The default model is a set of offline keyword rules (`mock`), so everything works without a key. To use an LLM, set its key in `.env` (Docker) or your shell (`npm run dev`), restart, and pick it in the dashboard's "Analysis model" menu. The choice is saved and every worker uses it from its next job. If the chosen model's key is later removed, analysis falls back to the offline rules instead of failing every call.
+
+| Provider | Settings |
+| --- | --- |
+| Gemini | `GEMINI_API_KEY`, optional `GEMINI_MODEL` (default `gemini-3.5-flash`) |
+| OpenAI | `OPENAI_API_KEY`, `OPENAI_MODEL` |
+| Ollama, vLLM, Azure OpenAI | `OPENAI_BASE_URL`, `OPENAI_MODEL`, and a key if the server needs one. From Docker, a local Ollama is `http://host.docker.internal:11434/v1` |
+
+To measure a model against the known labels of the synthetic calls:
+
+```bash
+npm run test:accuracy                                   # mock
+npm run test:accuracy -- --provider gemini --count 100
+```
+
+It prints accuracy per category and language and the most common mistakes. The mock scores 100% because its rules were written for the same synthetic data, so that number says nothing about quality. The test is for comparing real models and prompt changes.
+
+## Settings
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `DATABASE_URL` | none (memory) | app, worker |
+| `REDIS_URL` | none (in-process queue) | app, worker. Needs `DATABASE_URL` |
+| `RUN_WORKER` | `true` without Redis | app: also analyze calls in the app process |
+| `WORKER_CONCURRENCY` | `4` | worker: calls analyzed at the same time |
+| `INGEST_TOKEN` | `dev-ingest-token` | app and simulators: shared secret for `/ingest` |
+| `LLM_PROVIDER` | `mock` | app, worker: model until one is picked on the dashboard. Ignored if its key is missing |
+| `SUMMARY_INTERVAL_MIN` | `2` | app: how often "What to fix first" is rewritten |
+| `CALLS_PER_MIN`, `BACKFILL_DAYS`, `BACKFILL_PER_DAY` | 3, 14, 120 | simulator |
 
 ## How it works
 
@@ -36,21 +76,77 @@ FreeSWITCH ──HTTP──▶ ┌─────┐ ──▶ Postgres
 AI agent   ──HTTP──▶ └─────┘ ──▶ Redis (BullMQ) ──▶ workers x N ──▶ LLM
 ```
 
-1. Call records and transcripts are stored by call id, so resent data changes nothing.
-2. Each call the AI did not finish becomes one job.
-3. A worker masks personal data and asks the model for a reason, topic, turn, quote and the specific gap (for example "Price of the 1 Gbps fiber plan"). An answer whose quote is not in the transcript is rejected. After 3 failed attempts the call is listed with a Retry button.
-4. Code counts the results. Each reason on the dashboard opens to a list of its specific gaps with a call count each, so "missing knowledge" becomes "which prices, which areas". The dashboard refreshes every 2 minutes.
+1. Ingest turns each FreeSWITCH record into one call record, stored by call id, so a resent record changes nothing. The AI agent's transcript is stored the same way. A call is analyzed once both have arrived, in either order.
+2. If the AI did not finish the call, one job is queued with the call id as the job id, so a call is never queued twice.
+3. A worker masks phone numbers, ids and emails, then asks the active model for a reason, topic, turn, quote and the specific gap (for example "Price of the 1 Gbps fiber plan"). The answer is rejected if the category or topic is unknown, the turn does not exist, or the quote is not word for word in the transcript. A rejection counts as a failed attempt.
+4. A job gets 3 attempts, 30 s and then 60 s apart. After that it stays in the failed list, shown on the dashboard with its error and a Retry button. If a worker crashes, another picks its job up.
+5. Code counts the results. Each reason on the dashboard opens to a list of its specific gaps with a call count each, so "missing knowledge" becomes "which prices, which areas". Every 2 minutes the app counts the insights per range and agent and asks the model to word the top fixes. Any number in that text that is not in the counts is rejected, and a template writes the text if the model fails.
+6. The dashboard polls every 2 minutes (live panels every 10 s) and pauses while the tab is hidden.
 
-## Key decisions
+Why it is built this way is in [REPORT.md](REPORT.md#decisions-inside-the-feature).
 
-- **After the call, not live.** Finding why the AI fails takes many calls. Batch analysis is cheaper and adds no latency to calls.
-- **The AI agent's own transcripts.** No second speech-to-text pass on Hebrew phone audio.
-- **A simulator that uses the real format.** FreeSWITCH's `mod_json_cdr` module posts a JSON record of each finished call, and the simulator sends the same record. Connecting a real FreeSWITCH is configuration, not code.
-- **FreeSWITCH only.** Asterisk, another open-source phone system, does the same job but needs a live connection to read calls. Supporting both added complexity without changing what the feature shows.
-- **The LLM labels, code counts.** Every number is counted in code, and every quote must appear in the call.
-- **Planned vs avoidable handoffs.** Handoffs the policy requires (such as cancellations) are kept apart from real failures, so the fixable ones stand out.
-- **BullMQ, a job queue on Redis.** Jobs are pushed to workers, and the call id is the job id, so no call is analyzed twice.
+## Connecting a real FreeSWITCH
 
-## Future work
+FreeSWITCH can post a JSON record of every finished call to a web address. Load its `mod_json_cdr` module and point it at the app (`conf/autoload_configs/json_cdr.conf.xml`):
 
-Judging failures against each AI agent's configuration, alerts when a reason grows fast, accuracy on real labeled calls, and a Hebrew interface.
+```xml
+<configuration name="json_cdr.conf" description="JSON CDR">
+  <settings>
+    <param name="url" value="https://insights.example.com/ingest/freeswitch/cdr"/>
+    <param name="cred" value="freeswitch:YOUR_INGEST_TOKEN"/>
+    <param name="auth-scheme" value="basic"/>
+    <param name="encode" value="true"/>
+    <param name="log-b-leg" value="false"/>
+    <param name="retries" value="3"/>
+    <param name="delay" value="5"/>
+  </settings>
+</configuration>
+```
+
+The parser reads the standard call times, the queue variables of FreeSWITCH's `mod_callcenter` module (`cc_queue_joined_epoch`, `cc_queue_answered_epoch`, `cc_queue_terminated_epoch` and their variants) and two variables the AI agent sets on the call before it ends its part: `ai_outcome` (`resolved`, `handoff` or `caller_hangup`) and `ai_agent` (the agent profile, for example a small model for home customers). Without `ai_outcome` it falls back to `sip_hangup_disposition`. Form-encoded and raw JSON bodies both work.
+
+**The AI agent service** posts each transcript when its part of the call ends:
+
+```http
+POST /ingest/transcripts
+Authorization: Bearer YOUR_INGEST_TOKEN
+Content-Type: application/json
+
+{
+  "pbx": "freeswitch",
+  "callId": "<FreeSWITCH channel uuid>",
+  "language": "he",
+  "agentId": "residential",
+  "agentModel": "small-fast-v2",
+  "botVersion": "v12",
+  "turns": [{ "speaker": "bot", "text": "...", "atSec": 0 }, { "speaker": "caller", "text": "...", "atSec": 4 }]
+}
+```
+
+## API
+
+`GET /api/health`, `GET /api/insights?range=24h|7d|30d&agent=`, `GET /api/calls?category=&agent=&range=`, `GET /api/calls/:id`, `GET /api/stats`, `GET /api/jobs`, `POST /api/jobs/:id/retry`, `POST /api/summary/refresh`, `GET|PUT /api/settings/provider`.
+
+## Project layout
+
+```
+backend/       Node app: API, ingest, queue, analysis and the worker
+  analysis/    prompt, schema, validation, providers (Gemini, OpenAI-compatible, mock), counting, summary
+  api/         dashboard endpoints
+  cli/         accuracy test and smoke check
+  ingest/      HTTP routes, FreeSWITCH record parser
+  jobs/        queue interface, BullMQ and in-memory queues, enqueue rule, re-queue check, worker loop
+  privacy/     masking of personal data
+  store/       store interface, Postgres and in-memory stores, schema
+  testing/     helpers, fixtures and shared test suites; only tests use these
+  index.ts     starts the app: API, ingest, summary scheduler, dashboard files
+  worker.ts    starts a standalone worker (the `worker` service in Docker)
+frontend/      React dashboard built with Vite; one folder per component (Name.tsx, Name.module.css, Name.types.ts)
+shared/        types, failure categories and synthetic call scenarios (Hebrew and English), used by both sides
+simulator/     FreeSWITCH simulator (mod_json_cdr POSTs) and AI agent transcripts
+screenshots/   dashboard screenshots
+```
+
+- **Tests sit next to the code** they test (`name.test.ts`). Fixtures are real-shaped FreeSWITCH records.
+- **One `package.json` for everything.** The frontend packages (React, Recharts, Vite) are `devDependencies` because Vite bundles them at build time, so the Docker image only installs what the backend needs to run.
+- **Two TypeScript configs:** `tsconfig.json` for Node code (backend, shared, simulator) and `frontend/tsconfig.json` for the browser. `npm run typecheck` checks both.

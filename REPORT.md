@@ -100,7 +100,22 @@ Example prompts (selected from the session, with spelling fixed and some shorten
 | A supervisor watching several live AI agents | Fits the launch, but live streams and alerts are too much for a prototype | Kept as a follow-up |
 | **AI handoff insights** | Matches what Omnitelecom just launched, uses data that already exists, runs in batch so it is cheap and testable, and results can be checked against quotes. Risk: it depends on the quality of the bot's transcripts | **Chosen** |
 
-Choices inside the feature are in [docs/details.md](docs/details.md) under "All decisions". The main ones: analyze after the call, never on the live call; let the model label and let code count; reject any answer whose quote is not in the transcript; keep planned handoffs apart from avoidable ones.
+### Decisions inside the feature
+
+- **Insights on calls, not live help.** "Why does the AI fail" needs many calls, not one. Analysis after the call is cheaper, can use the full transcript and never delays a live call.
+- **Transcripts from the AI agent, not from audio.** The agent already turns speech into text to talk to the caller. Reusing it avoids a second speech-to-text pass, the weakest part of any Hebrew voice pipeline.
+- **A simulator instead of a real phone system.** A real FreeSWITCH with an AI agent needs SIP clients, audio and a bot. The simulator sends what FreeSWITCH sends (`mod_json_cdr` bodies over HTTP) and the parser is tested on that format, so connecting a real FreeSWITCH is configuration, not code.
+- **FreeSWITCH only.** The brief names FreeSWITCH and Asterisk, and both do the same job here. FreeSWITCH sends each finished call as one HTTP request. Asterisk needs a live connection (its AMI event interface) that the app must log in to, keep open and reconnect, with several events per call to stitch together. Everything after ingest uses one call record, so adding Asterisk later is one ingest module.
+- **BullMQ on Redis for jobs.** BullMQ is a job queue library that uses Redis. Workers get jobs pushed instead of polling, the call id is the job id so a call is never queued twice, and retries, backoff, crashed-worker recovery and the failed list come built in. Because a call and its job live in two systems, a check every 5 minutes re-queues any call that has a transcript but no insight.
+- **The LLM labels, code counts.** The model picks a category, topic, turn and quote from fixed lists, plus a short phrase for the specific gap. Every dashboard number is counted in code, and the summary text is checked for numbers that are not in the counts.
+- **Specific gaps, counted.** A category says what kind of problem it is, and the gap says what to fix ("Price of the 1 Gbps fiber plan"). The prompt asks for short, plain English phrases so the same gap gets the same words in every language, and code groups them ignoring case and spacing.
+- **Quotes must be real.** An answer whose quote is not in the transcript is rejected. This is the main guard against made-up reasons, and every reason links to calls you can read.
+- **Planned vs avoidable handoffs.** A handoff is planned when it is by design ("policy requires a human", "caller asked for a human") and avoidable when the AI failed. Mixing them hides the fixable part, so planned ones are marked and kept out of the fixes.
+- **Switchable model.** Gemini, any OpenAI-compatible server (including a local Ollama) and offline rules sit behind one interface. The active one is chosen on the dashboard, and each insight records which model wrote it.
+- **AI agent profiles.** Each call carries the profile of the agent that answered it (the `ai_agent` variable). Every panel filters by agent and one panel compares them, because a small model for home customers and a large one for business customers fail in different ways.
+- **Hebrew and English calls.** Omnitelecom's AI agents speak Hebrew, so the synthetic calls are 70% Hebrew and 30% English. Quotes stay in the caller's language, while labels and gaps are in English so they can be counted.
+- **Share bar, not a pie.** Lengths on one line are easier to compare than angles, and colors stay tied to the reason, not its rank.
+- **Polling, not push.** The numbers change every few minutes, so polling every 2 minutes is simpler than WebSockets and pauses with the tab.
 
 ## 6. Prototype explanation
 
@@ -146,8 +161,8 @@ flowchart LR
 
 ### How it fits a real system
 
-- **FreeSWITCH** already posts a JSON record per call with `mod_json_cdr`. Pointing its `url` at the app is a config change.
-- **The AI agent service** already has the transcript, because it converts speech to text to hold the conversation. It needs one HTTP call at the end of its part, and must set two call variables: `ai_outcome` (how its part ended: resolved, handoff or caller hang-up) and `ai_agent` (the agent profile).
+- **FreeSWITCH** already posts a JSON record per call with `mod_json_cdr`. Pointing its `url` at the app is a config change (the settings are in the [README](README.md#connecting-a-real-freeswitch)).
+- **The AI agent service** already has the transcript, because it converts speech to text to hold the conversation. It needs one HTTP call at the end of its part (the format is in the same README section), and must set two call variables: `ai_outcome` (how its part ended: resolved, handoff or caller hang-up) and `ai_agent` (the agent profile).
 - Inside tokomni, the same flow would read the platform's own call events instead of FreeSWITCH, and the dashboard would be a page in the product.
 
 ### Where it sits in the flow

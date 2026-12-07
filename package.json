@@ -8,19 +8,19 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -k -n app,web,freeswitch -c blue,magenta,green \"npm:dev:app\" \"npm:dev:web\" \"npm:dev:freeswitch\"",
-    "dev:app": "tsx watch --clear-screen=false --env-file=.env.dev server/index.ts",
-    "dev:web": "vite --config web/vite.config.ts",
+    "dev": "concurrently -k -n backend,frontend,freeswitch -c blue,magenta,green \"npm:dev:backend\" \"npm:dev:frontend\" \"npm:dev:freeswitch\"",
+    "dev:backend": "tsx watch --clear-screen=false --env-file=.env.dev backend/index.ts",
+    "dev:frontend": "vite --config frontend/vite.config.ts",
     "dev:freeswitch": "tsx simulator/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
-    "test:accuracy": "tsx server/cli/accuracy.ts",
-    "smoke": "tsx server/cli/smoke.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p frontend",
+    "test:accuracy": "tsx backend/cli/accuracy.ts",
+    "smoke": "tsx backend/cli/smoke.ts",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs && npm run build:web",
-    "build:web": "vite build --config web/vite.config.ts",
-    "start": "node dist/server/index.js"
+    "build": "tsc -p tsconfig.build.json && npm run build:frontend",
+    "build:frontend": "vite build --config frontend/vite.config.ts",
+    "start": "node dist/backend/index.js"
   },
   "devDependencies": {
     "@tanstack/react-query": "^5.108.5",

@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { transcriptPayloadSchema } from '../backend/ingest/transcriptSchema.js';
+import { createRng } from '../shared/scenarios/random.js';
+import { buildTranscriptPayload } from './aiBot.js';
+import { createSimCall, endingAt } from './callModel.js';
+
+describe('AI bot transcript', () => {
+  it('matches what the ingest endpoint accepts', () => {
+    const rng = createRng(31);
+    for (let i = 0; i < 100; i++) {
+      const call = createSimCall({ rng, startedAt: 1_764_936_000 });
+      const parsed = transcriptPayloadSchema.safeParse(buildTranscriptPayload(call));
+      expect(parsed.success).toBe(true);
+    }
+  });
+});
+
+describe('endingAt', () => {
+  it('shifts the whole call so it ends at the given time', () => {
+    const call = createSimCall({ rng: createRng(32), startedAt: 1000 });
+    const moved = endingAt(call, 5000);
+    expect(moved.endedAt).toBe(5000);
+    expect(moved.endedAt - moved.startedAt).toBe(call.endedAt - call.startedAt);
+  });
+});
